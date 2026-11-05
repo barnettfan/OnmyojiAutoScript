@@ -10,7 +10,7 @@ from datetime import datetime
 from datetime import timedelta, time
 from module.base.timer import Timer
 from module.base.protect import random_sleep
-from module.exception import TaskEnd
+from module.exception import ScriptError, TaskEnd
 from module.logger import logger
 from tasks.BondlingFairyland.assets import BondlingFairylandAssets
 from tasks.BondlingFairyland.config import BondlingMode, BondlingClass, BondlingSwitchSoul, BondlingConfig, UserStatus
@@ -142,6 +142,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
 
     def run(self):
         cong = self.config.bondling_fairyland
+        self._bondling_start_status = cong.bondling_config.user_status
 
         if cong.bondling_config.check_enable:
             logger.hr('第一步, 检查契忆数量', 2)
@@ -154,9 +155,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
                 cu = int(str(cu)[1:])
             if cu >= MAX_COUNT:
                 logger.info(f'契忆数量: {cu} 大于 {MAX_COUNT}')
-                self.finish_task_navigation()
-                self.set_next_run(task='BondlingFairyland', finish=True, success=True)
-                raise TaskEnd
+                self._finish_bondling_task()
             logger.info(f'契忆数量: {cu} 小于 {MAX_COUNT}, 继续任务')
         logger.hr('第二步, 切换御魂', 2)
         self.switch_soul()
@@ -173,28 +172,68 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
                 raise ValueError(
                     f'Now is model1, but user status is not alone, current: {cong.bondling_config.user_status.value}')
             self.run_search(cong.bondling_config)
-            self.finish_task_navigation()
-            self.set_next_run(task='BondlingFairyland', finish=True, success=True)
-            raise TaskEnd
+            self._finish_bondling_task()
         match cong.bondling_config.user_status:
-            case UserStatus.handoff1:
-                self.limit_count //= 2
+            case UserStatus.handoff1 | UserStatus.LEADER | UserStatus.ALONE:
                 self.switch_ball()
-            case UserStatus.handoff2:
-                self.limit_count //= 2
-                self.run_member()
-                self.current_count = 0
-                self.goto_page(page_bondling_fairyland)
-                self.switch_ball()
-            case UserStatus.LEADER | UserStatus.ALONE:
-                self.switch_ball()
-            case UserStatus.MEMBER:
+            case UserStatus.handoff2 | UserStatus.MEMBER:
                 self.run_member()
             case _:
                 logger.error(f'Unknown user status: {cong.bondling_config.user_status}')
 
+    def _finish_bondling_task(self):
+        """本次只执行一种身份；正常结束后交换下一次任务的身份。"""
+        status = getattr(self, '_bondling_start_status',
+                         self.config.bondling_fairyland.bondling_config.user_status)
+        self.finish_task_navigation()
+        self.set_next_run(task='BondlingFairyland', finish=True, success=True)
+        next_status = {UserStatus.handoff1: UserStatus.handoff2,
+                       UserStatus.handoff2: UserStatus.handoff1}.get(status)
+        if next_status is not None:
+            # 调度更新会 reload；重新取最新配置，不覆盖用户运行期间的身份修改。
+            self.config.reload()
+            settings = self.config.model.bondling_fairyland.bondling_config
+            if settings.user_status == status:
+                settings.user_status = next_status
+                self.config.save()
+                logger.info(f'BondlingFairyland next task identity: {status.value} -> {next_status.value}')
+        raise TaskEnd
+
+    def _create_private_bond_team(self):
+        if not self.ensure_private():
+            raise ScriptError('契灵建房失败：未能确认不公开，取消创建房间')
+        logger.info('Bondling private confirmed, create team')
+        return self.create_ensure(ensure_rules=[self.I_CREATE_TEAM])
+
+    def _begin_bondling_completion_phase(self):
+        runtime, task, peer = self._room_cooperation()
+        self._bondling_completion_since = (
+            runtime.begin_completion_phase(task, peer) if peer else datetime.now().timestamp()
+        )
+
+    def _notify_bondling_completion(self, reason):
+        runtime, task, peer = self._room_cooperation()
+        if not peer:
+            return False
+        runtime.notify_task_completion(task, peer, reason)
+        return True
+
+    def _bondling_peer_finished(self):
+        runtime, task, peer = self._room_cooperation()
+        if not peer:
+            return False
+        since = getattr(self, '_bondling_completion_since', None)
+        if since is None:
+            return False
+        reason = runtime.peer_task_completion(task, peer, since)
+        if reason:
+            logger.info(f'契灵：队长已结束本轮任务，队员收尾退出：{reason}')
+            return True
+        return False
+
     def run_leader(self):
         self.prepare_battle_cooperation('BondlingFairyland')
+        self._begin_bondling_completion_phase()
         """  点击 求援， 组队模式  """
         logger.hr('Start run leader', 2)
         success = True
@@ -217,9 +256,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
                     if self.appear_then_click(self.I_UI_CONFIRM, interval=1):
                         continue
                     if self.appear(self.I_CREATE_TEAM, interval=1):
-                        self.appear_then_click(self.I_CREATE_TEAM, interval=2)
-                        if not self.appear(self.I_GI_IN_ROOM):
-                            self.ensure_private(room_mark=self.I_GI_IN_ROOM)
+                        self._create_private_bond_team()
                         continue
                     # 求援
                     if self.appear(self.I_BALL_AREA, interval=1):
@@ -240,6 +277,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
             if success:
                 is_first = True
                 if not create_bond_team():
+                    self._notify_bondling_completion('no_bondling_available')
                     return True
 
             self.check_and_invite(True)
@@ -247,7 +285,9 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
             if self.current_count >= self.limit_count:
                 if self.appear(self.I_GI_IN_ROOM):
                     # 次数达到也要邀请好友进房间,然后退出,不然队员无法判断是否完成契灵,出现异常
-                    self.invite_friends(self.config.bondling_fairyland.invite_config)
+                    notified = self._notify_bondling_completion('count_limit_reached')
+                    if not notified:
+                        self.invite_friends(self.config.bondling_fairyland.invite_config)
                     # 等待三秒让队员进房间,避免队员没进房间出现异常
                     sleep(3)
                     logger.info(f'契灵次数:{self.current_count}已完成,退出')
@@ -256,6 +296,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
             if datetime.now() - self.start_time >= self.limit_time:
                 if self.appear(self.I_GI_IN_ROOM):
                     logger.info('bondling_fairyland time limit out')
+                    self._notify_bondling_completion('time_limit_reached')
                     break
 
             if self.appear(self.I_GI_IN_ROOM):
@@ -282,6 +323,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
                         is_first = False
                         success = self.run_general_battle(self.config.bondling_fairyland.battle_config)
                         continue
+        self._notify_bondling_completion('leader_stopped')
         # 当结束或者是失败退出循环的时候只有两个UI的可能，在房间或者是在组队界面
         # 如果在房间就退出
         if self.exit_room():
@@ -291,16 +333,11 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
             pass
 
         self.goto_page(page_bondling_fairyland)
-        # 引用配置
-        if UserStatus.handoff1 == self.config.bondling_fairyland.bondling_config.user_status:
-            self.current_count = 0
-            self.run_member()
-        self.finish_task_navigation()
-        self.set_next_run(task='BondlingFairyland', finish=True, success=True)
-        raise TaskEnd
+        self._finish_bondling_task()
 
     def run_member(self):
         self.prepare_battle_cooperation('BondlingFairyland')
+        self._begin_bondling_completion_phase()
         logger.hr('Start run member', 2)
         # 开始等待队长拉人
         wait_time = self.config.bondling_fairyland.invite_config.wait_time
@@ -313,15 +350,14 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
 
         while 1:
 
+            if self._bondling_peer_finished():
+                break
             self.screenshot()
 
             if wait_timer.reached():
                 logger.info(f"队员等待超时:{wait_timer.current()}, 退出")
                 break
 
-            # if self.current_count >= self.limit_count:
-            #     logger.info('Orochi count limit out')
-            #     breakpush_n
             if datetime.now() - self.start_time >= self.limit_time:
                 logger.info('BondlingFairyland time limit out')
                 break
@@ -371,10 +407,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
             if self.exit_battle():
                 pass
                 # 引用配置
-        if UserStatus.MEMBER == self.config.bondling_fairyland.bondling_config.user_status:
-            self.finish_task_navigation()
-            self.set_next_run(task='BondlingFairyland', finish=True, success=True)
-            raise TaskEnd
+        self._finish_bondling_task()
 
     def switch_ball(self):
         logger.hr('Start switch ball', 2)
@@ -424,9 +457,7 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
                 break
 
         logger.info('BondlingFairyland task finished')
-        self.finish_task_navigation()
-        self.set_next_run(task='BondlingFairyland', finish=True, success=True)
-        raise TaskEnd
+        self._finish_bondling_task()
 
     def run_stone(self, bondling_stone_enable: bool):
         """
@@ -752,6 +783,8 @@ class ScriptTask(GameUi, GeneralInvite, GeneralRoom, GeneralBattle, SwitchSoul, 
         logger.info(f'Wait battle {wait_second} seconds')
         success = True
         while 1:
+            if self._bondling_peer_finished():
+                return False
             self.screenshot()
 
             if self.appear(self.I_EXIT):

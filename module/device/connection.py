@@ -95,7 +95,7 @@ class Connection(ConnectionAttr):
             config (AzurLaneConfig, str): Name of the user config under ./config
         """
         super().__init__(config)
-        # 桌面客户端没有 ADB 设备；保留 package 仅用于日志和通用错误信息。
+        # 桌面客户端模式：不经过 adb 设备/包检测，包名直接用配置值
         if self.is_desktop:
             self.package = self.config.script.device.package_name.value
             logger.attr('PackageName', self.package)
@@ -753,11 +753,10 @@ class Connection(ConnectionAttr):
                 2: 'HOME key on the top'
                 3: 'HOME key on the left'
         """
-        # 桌面客户端窗口固定按横屏资产控制，不能调用 adb dumpsys。
+        # 桌面模式：窗口即横屏，方向恒为 0（Normal），不经过 adb dumpsys
         if self.is_desktop:
             self.orientation = 0
             return 0
-
         _DISPLAY_RE = re.compile(
             r'.*DisplayViewport{.*valid=true, .*orientation=(?P<orientation>\d+), .*deviceWidth=(?P<width>\d+), deviceHeight=(?P<height>\d+).*'
         )

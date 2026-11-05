@@ -516,6 +516,26 @@ class GameUi(ChessBattleNavigationMixin, BaseTask, GameUiAssets):
     def _is_activity_page(page: Page) -> bool:
         return page.category == 'activity_shikigami' or page.key == 'page_activity'
 
+    def _recover_town_navigation(self, transition: Transition) -> None:
+        """町中入口失败且仍在町中时，经庭院重新进入后交给外层重试。"""
+        current = self.navigator.current_page
+        if (transition.source.key != 'page_town'
+                or transition.destination.key == 'page_main'
+                or current is None or current.key != 'page_town'):
+            return
+        back = next((edge for edge in current.transitions
+                     if edge.destination.key == 'page_main'), None)
+        if back is None:
+            return
+        enter = next((edge for edge in back.destination.transitions
+                      if edge.destination.key == 'page_town'), None)
+        if enter is None:
+            return
+        logger.info('Town entrance unavailable: return to courtyard '
+                    'and re-enter town before retrying image recognition')
+        if self._execute_transition(back):
+            self._execute_transition(enter)
+
     def _execute_transition(self, transition: Transition) -> bool:
         """执行一条导航边。
 
@@ -549,6 +569,7 @@ class GameUi(ChessBattleNavigationMixin, BaseTask, GameUiAssets):
                 skip_first_screenshot=False,
                 categories=self._navigation_detect_categories(destination),
             )
+            self._recover_town_navigation(transition)
             return False
 
         if self._wait_for_destination(destination):
@@ -570,6 +591,7 @@ class GameUi(ChessBattleNavigationMixin, BaseTask, GameUiAssets):
             skip_first_screenshot=False,
             categories=self._navigation_detect_categories(destination),
         )
+        self._recover_town_navigation(transition)
         return False
 
     def _collect_page_check_results(self, destination: Page) -> list[str]:
@@ -708,12 +730,19 @@ class GameUi(ChessBattleNavigationMixin, BaseTask, GameUiAssets):
 
         self.maybe_screenshot(skip_first_screenshot)
 
-        # MPay 是独立顶层窗口，主窗口截图中的页面特征已不可信，交 Restart 登录恢复。
+        # 客户端掉回登录态（掉线/被顶号）时页面上的标志全部不可信，点关闭动作
+        # 没有意义，交回 Restart 处理（登录流程会关掉弹窗）
         if self.device.app_lost_login():
-            raise GameNotRunningError('Desktop client dropped back to login')
+            raise GameNotRunningError('Client dropped back to login')
 
         logger.warning("Try switch to a supported page")
-        for action in [*self.navigator.local_unknown_closers, *self.DEFAULT_UNKNOWN_CLOSERS]:
+        actions = [*self.navigator.local_unknown_closers, *self.DEFAULT_UNKNOWN_CLOSERS]
+        if getattr(self, '_six_realms_confirm_overlays', False) is True:
+            from tasks.SixRealms.page import handle_sr_confirm
+            actions = [handle_sr_confirm, *[
+                action for action in actions if action is not GlobalGameAssets.I_UI_CONFIRM
+            ]]
+        for action in actions:
             action_name = self._action_name(action)
             # 若最后3次执行的都是该动作，则跳过该动作尝试其他动作
             if len(self.navigator.unknown_close_history) >= 3 and \

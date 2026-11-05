@@ -86,6 +86,7 @@ from tasks.WeeklyTrifles.config import WeeklyTrifles
 from tasks.MysteryShop.config import MysteryShop
 from tasks.Duel.config import Duel
 from tasks.Chess.config import Chess
+from tasks.DraftDuel.config import DraftDuel
 # ----------------------------------------------------------------------------------------------------------------------
 
 class ConfigModel(ConfigBase):
@@ -155,6 +156,7 @@ class ConfigModel(ConfigBase):
     mystery_shop: MysteryShop = Field(default_factory=MysteryShop)
     duel: Duel = Field(default_factory=Duel)
     chess: Chess = Field(default_factory=Chess)
+    draft_duel: DraftDuel = Field(default_factory=DraftDuel)
 
     # 阴阳寮
     collective_missions: CollectiveMissions = Field(default_factory=CollectiveMissions)
@@ -179,7 +181,8 @@ class ConfigModel(ConfigBase):
         if not config_name:
             super().__init__()
             return
-        data = self._migrate_renamed_tasks(self.read_json(config_name))
+        raw = self.read_json(config_name)
+        data = self._migrate_renamed_tasks(raw)
         data["config_name"] = config_name
         super().__init__(**data)
 
@@ -389,6 +392,10 @@ class ConfigModel(ConfigBase):
                 item["title"] = value["title"] if "title" in value else inflection.underscore(key)
                 if "description" in value:
                     item["description"] = value["description"]
+                if 'ui_exclusive_groups' in value:
+                    item['ui_exclusive_groups'] = value['ui_exclusive_groups']
+                if 'ui_hidden' in value:
+                    item['ui_hidden'] = value['ui_hidden']
                 item["default"] = value["default"]
                 item["value"] = jsons[key] if key in jsons else value["default"]
                 item["type"] = value["type"] if "type" in value else "enum"
@@ -421,7 +428,17 @@ class ConfigModel(ConfigBase):
                         groups_value[key] = groups[group_name]
             result[key] = merge_value(groups_value[key], value, schema["$defs"])
 
-        return result
+        layout = getattr(task, 'settings_layout', None)
+        if layout and 'settings_layout_config' in result:
+            for item in result['settings_layout_config']:
+                if item['name'] == 'merged_settings_enable':
+                    item['ui_layout'] = {'version': 1, 'sections': layout}
+
+        if isinstance(task, Chess):
+            result = task.oasx_args(result)
+
+        from module.config.settings_presentation import present_settings
+        return present_settings(task, result)
 
     def script_set_arg(self, task: str, group: str, argument: str, value) -> bool:
         # 验证参数
@@ -460,6 +477,12 @@ class ConfigModel(ConfigBase):
 
         task_object = getattr(self, task, None)
         group_object = getattr(task_object, group, None)
+        if isinstance(task_object, Chess) and group == 'chess_config' and argument == 'lineup_bond':
+            handled = task_object.select_oasx_lineup(value)
+            if handled is not None:
+                if handled:
+                    self.save()
+                return handled
         if group_object is None:  # deal list
             matchs = re.findall(r'\d+', group)
             index = int(matchs[-1]) - 1 if matchs else None
@@ -479,6 +502,13 @@ class ConfigModel(ConfigBase):
             date_time = self.restart.task_config.reset_task_datetime
             logger.info(f"reset_task_datetime={date_time}")
             self.reset_datetime_for_all_enabled_tasks(date_time)
+
+        # 一次性按钮只提交后台启动任务，立即复位，不阻塞配置 API。
+        if (task == 'script' and group == 'desktop' and argument == 'launch_instance'
+                and value is True):
+            from module.device.desktop_launch import schedule_desktop_launch
+            schedule_desktop_launch(self)
+            value = False
 
         # 设置参数
         try:

@@ -160,7 +160,7 @@ class Handle(DesktopWindow):
     }
     config: Config = None
     is_desktop_window: bool = False
-    """Whether this handle belongs to the Windows desktop client."""
+    """是否为桌面客户端模式（script.desktop.enable），桌面分支统一用此标志隔离"""
 
     def __init__(self, config) -> None:
         """
@@ -174,14 +174,17 @@ class Handle(DesktopWindow):
             else:
                 self.config = config
 
-        # 桌面模式中的 PID 只存在于运行时/档案状态文件，不能把空 handle 当成未配置。
+        # 桌面模式：PID 只在运行时存在（不落配置），按「档案状态文件 → 窗口枚举」定位，
+        # 找不到抛错交给 Device.__init__ 自动拉起。须排在 handle 空判之前（桌面模式留空是常态）
         if desktop_mode_enabled(self.config):
             self.root_handle_title = ''
             self.root_handle_num = 0
             self.root_handle = ''
             pid, hwnd = self._desktop_locate_window()
             if pid and hwnd:
-                self.desktop_bind_pid(pid, hwnd)
+                # 认领的是已存在的窗口，可能早已登录，
+                # 登录态由 find_desktop_login_popup 实测，不能假设未登录
+                self.desktop_bind_pid(pid, hwnd, just_launched=False)
                 logger.info(f'Desktop client window bound: PID={pid}, hwnd={hwnd}')
                 return
             if pid:
@@ -524,7 +527,7 @@ class Handle(DesktopWindow):
         :return:
         """
         if getattr(self, 'is_desktop_window', False):
-            # 资产按物理 1280x720 设计；桌面截图实现会在必要时缩放回该尺寸。
+            # 桌面模式固定输出 1280x720（物理目标，与资产 1:1），位图由截图方法缩放得到
             return 1280, 720
         winRect = GetWindowRect(self.screenshot_handle_num)
         scale_rate = window_scale_rate()

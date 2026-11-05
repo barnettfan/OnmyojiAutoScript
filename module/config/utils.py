@@ -273,10 +273,10 @@ def parse_tomorrow_server(server_update: time, delay_date: int = 1, float_second
     
     return next_run
 
-
 def desktop_mode_enabled(config) -> bool:
-    """Return whether this configuration controls the Windows desktop client."""
+    """是否启用桌面客户端模式（script.desktop.enable）。"""
     return bool(config.script.desktop.enable)
+
 
 def deep_get(d, keys, default=None):
     """

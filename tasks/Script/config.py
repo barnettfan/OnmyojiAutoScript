@@ -12,7 +12,6 @@ from tasks.Script.config_antiban import AntiBan
 
 class Script(BaseModel):
     device: Device = Field(default_factory=Device)
-    # Windows 桌面客户端的独立配置，开启后不再使用 ADB 连接。
     desktop: Desktop = Field(default_factory=Desktop)
     error: Error = Field(default_factory=Error)
     optimization: Optimization = Field(default_factory=Optimization)

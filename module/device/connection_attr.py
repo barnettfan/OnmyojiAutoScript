@@ -34,6 +34,7 @@ class ConnectionAttr:
         else:
             self.config = config
 
+        self._configure_adb_logging()
         # Init adb client
         logger.attr('AdbBinary', self.adb_binary)
         # Monkey patch to custom adb
@@ -60,8 +61,9 @@ class ConnectionAttr:
                 if 'eri' in k[0].split('_')[-1]:
                     print(k, v)
                     su.__setattr__(k[0], chr(8) + v)
-        # 桌面客户端通过 Windows 窗口控制，不需要启动或连接 ADB server。
+        # 桌面客户端模式不需要 adb，跳过 adb server 拉起
         if not self.is_desktop:
+            # Cache adb_client
             _ = self.adb_client
 
         # Parse custom serial
@@ -69,6 +71,15 @@ class ConnectionAttr:
         self.serial = str(self.config.script.device.serial)
         self.serial_check()
         self.config.DEVICE_OVER_HTTP = self.is_over_http
+
+    @staticmethod
+    def _configure_adb_logging():
+        """Windows ADB 自动重启时使用项目日志，避免系统临时目录写入失败。"""
+        if os.name != 'nt' or os.environ.get('ANDROID_ADB_LOG_PATH'):
+            return
+        folder = os.path.abspath('log')
+        os.makedirs(folder, exist_ok=True)
+        os.environ['ANDROID_ADB_LOG_PATH'] = os.path.join(folder, 'adb.log')
 
     def serial_check(self):
         """
@@ -130,7 +141,11 @@ class ConnectionAttr:
 
     @cached_property
     def is_desktop(self):
-        """Whether this Device controls the native Windows desktop client."""
+        """桌面客户端模式：script.desktop.enable 显式开关。
+
+        刻意不兜底：读不到配置时抛 AttributeError 比静默 False 好——后者会把
+        桌面模式当成模拟器模式继续跑，报错指向完全无关的地方。
+        """
         return desktop_mode_enabled(self.config)
 
     @cached_property

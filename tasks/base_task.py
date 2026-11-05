@@ -9,7 +9,7 @@ from datetime import datetime, time as clock_time, timedelta
 from module.atom.animate import RuleAnimate
 from module.atom.click import RuleClick
 from module.atom.gif import RuleGif
-from module.atom.image import RuleImage
+from module.atom.image import RuleImage, roi_match_padding
 from module.atom.frame import RuleFrame, FrameResult
 from module.atom.list import RuleList
 from module.atom.long_click import RuleLongClick
@@ -193,14 +193,24 @@ class BaseTask(GlobalGameAssets, CostumeBase):
         if not unique_targets:
             return
 
+        with self._image_roi_context():
+            payloads = [target.to_service_payload() for target in unique_targets]
         results = get_image_client().match_many(
-            rules_data=[target.to_service_payload() for target in unique_targets],
+            rules_data=payloads,
             image=self.device.image,
             frame_id=frame_id,
         )
         self.device.update_image_batch_cache(unique_targets, results, frame_id=frame_id)
 
-    def appear(self,
+    def _image_roi_context(self):
+        pad = getattr(self.device, 'image_roi_padding', 0)
+        return roi_match_padding(pad if type(pad) is int else 0)
+
+    def appear(self, *args, **kwargs):
+        with BaseTask._image_roi_context(self):
+            return BaseTask._appear(self, *args, **kwargs)
+
+    def _appear(self,
                target: RuleImage | RuleGif | RuleOcr,
                interval: float = None,
                threshold: float = None):
@@ -851,13 +861,15 @@ class BaseTask(GlobalGameAssets, CostumeBase):
 
     def ui_click_until_disappear(self, click, interval: float = 1, *,
                                  click_target=None, visible=None, guard=None,
-                                 timeout: float | None = None, confirm_frames: int = 1):
+                                 timeout: float | None = None, confirm_frames: int = 1,
+                                 max_clicks: int | None = None):
         """点击直到目标消失；可独立指定点击区、可见性判定和有界多帧确认。
 
         超时或 guard 不满足时返回 False；默认行为与旧调用一致。
         """
         from time import monotonic
         appear_and_clicked = False
+        click_count = 0
         missing = 0
         deadline = monotonic() + timeout if timeout is not None else None
         while deadline is None or monotonic() < deadline:
@@ -871,11 +883,15 @@ class BaseTask(GlobalGameAssets, CostumeBase):
                     return appear_and_clicked
                 continue
             missing = 0
+            if max_clicks is not None and click_count >= max_clicks:
+                return False
             if click_target is not None:
                 if self.click(click_target, interval=interval):
                     appear_and_clicked = True
+                    click_count += 1
             elif self.appear_then_click(click, interval=interval):
                 appear_and_clicked = True
+                click_count += 1
         return False
 
     def ui_click_until_appear_or_timeout(self, click, stop=None, interval: float = 1, timeout: float = 10) -> bool:

@@ -1,3 +1,5 @@
+from typing import ClassVar
+from tasks.Component.config_settings_layout import SettingsLayoutConfig, settings_section
 # This Python file uses the following encoding: utf-8
 """式神活动统一配置。"""
 
@@ -20,7 +22,7 @@ class ActivityTask(str, Enum):
     RICH_MAN = '大富翁'
     FAKE_GOD = '伪神'
     CLIMB = '爬塔'
-    BOSS = '首领boss'
+    BOSS = '首领'
 
 
 class ClimbTask(str, Enum):
@@ -30,13 +32,13 @@ class ClimbTask(str, Enum):
     AP100 = '百体'
 
 
-ACTIVITY_EXECUTION_ORDER = ('探索', '大富翁', '伪神', '爬塔', '首领boss')
+ACTIVITY_EXECUTION_ORDER = ('探索', '大富翁', '伪神', '爬塔', '首领')
 ACTIVITY_NAME_TO_FIELD = {
     '大富翁': 'rich_man',
     '伪神': 'fakegod',
     '爬塔': 'climb',
     '探索': 'exploration',
-    '首领boss': 'boss',
+    '首领': 'boss',
 }
 ACTIVITY_NAME_ALIASES = {
     '探索': '探索',
@@ -52,9 +54,9 @@ ACTIVITY_NAME_ALIASES = {
     'fake_god': '伪神',
     '伪神': '伪神',
     '伪神降临': '伪神',
-    '首领boss': '首领boss',
-    '首领': '首领boss',
-    'boss': '首领boss',
+    '首领boss': '首领',
+    '首领': '首领',
+    'boss': '首领',
 }
 CLIMB_TYPES = ('pass', 'ap', 'ap100')
 BATTLE_TYPES = ('rich_man', *CLIMB_TYPES, 'pass_hard', 'boss', 'fakegod')
@@ -62,20 +64,13 @@ BATTLE_TYPES = ('rich_man', *CLIMB_TYPES, 'pass_hard', 'boss', 'fakegod')
 
 class GeneralConfig(ConfigBase):
     task_sequence: list[ActivityTask] = Field(
-        default=[
-            ActivityTask.RICH_MAN,
-            ActivityTask.FAKE_GOD,
-            ActivityTask.CLIMB,
-            ActivityTask.BOSS,
-        ],
-        title='Activity Task Sequence',
-        description='activity_task_sequence_help',
+        default=[ActivityTask.CLIMB],
+        title='活动启用', json_schema_extra={'ui_exclusive_groups': [['探索', '大富翁', '伪神']]},
     )
     throw_limit: int = Field(default=0, title='Throw Limit', ge=0)
     climb_task_sequence: list[ClimbTask] = Field(
-        default=[ClimbTask.HARD, ClimbTask.EASY, ClimbTask.AP,
-                 ClimbTask.AP100],
-        title='Climb Task Sequence',
+        default=[ClimbTask.EASY],
+        title='爬塔启用',
     )
     ap_limit: int = Field(default=0, title='Ap Limit', ge=0)
     pass_limit: str = Field(
@@ -134,8 +129,8 @@ class GeneralConfig(ConfigBase):
                      for part in re.split(r'[,，;；\n\r]+', str(item.value if isinstance(item, ActivityTask) else item))
                      if part.strip()]
             names = [ACTIVITY_NAME_ALIASES.get(name.lower(), name) for name in names]
-            if '爬塔' in names and '首领boss' not in names:
-                names.insert(names.index('爬塔') + 1, '首领boss')
+            if '爬塔' in names and '首领' not in names:
+                names.insert(names.index('爬塔') + 1, '首领')
             data['task_sequence'] = names
         return data
 
@@ -156,16 +151,18 @@ class GeneralConfig(ConfigBase):
             for item in self.task_sequence
         ]
         return [
-            name for name in selected if self.activity_enabled(name)
+            name for name in ACTIVITY_EXECUTION_ORDER if name in selected and self.activity_enabled(name)
         ]
 
     @property
     def climb_sequence_v(self) -> list[str]:
-        """按保存顺序执行已启用分支，并跳过次数为零的项。"""
+        """困难、简单、体力、百体固定优先级，跳过次数为零的项。"""
         actions = {'体力': 'ap', '简单': 'pass_easy', '困难': 'pass_hard',
                    '百体': 'ap100'}
         result = []
-        for item in self.climb_task_sequence:
+        for item in (ClimbTask.HARD, ClimbTask.EASY, ClimbTask.AP, ClimbTask.AP100):
+            if item not in self.climb_task_sequence:
+                continue
             name = actions[item.value if isinstance(item, ClimbTask) else item]
             limit = (self.pass_limit_for(name[5:]) if name.startswith('pass_')
                      else self.limit_for(name))
@@ -249,7 +246,10 @@ class GeneralConfig(ConfigBase):
                 )
             if name not in selected:
                 selected.append(name)
-        return selected
+        # 旧配置可能同时启用互斥活动，按固定优先级保留一个。
+        exclusive = next((name for name in ACTIVITY_EXECUTION_ORDER[:3] if name in selected), None)
+        return [name for name in ACTIVITY_EXECUTION_ORDER
+                if name in selected and (name not in ACTIVITY_EXECUTION_ORDER[:3] or name == exclusive)]
 
     @validator('limit_time', pre=True, always=True)
     def parse_limit_time(cls, value):
@@ -352,6 +352,34 @@ class SwitchSoulConfig(BaseModel):
 
 
 class ActivityShikigami(ConfigBase):
+    settings_forms: ClassVar[dict] = {'general_config': [
+        {'type': 'selection', 'field': 'task_sequence'},
+        {'type': 'selection', 'field': 'climb_task_sequence'},
+        {'type': 'mode', 'label': '大富翁', 'children': [{'type': 'field', 'field': 'throw_limit', 'label': '投掷次数'}]},
+        {'type': 'mode', 'label': '爬塔', 'children': [
+            {'type': 'row', 'children': [{'type': 'field', 'field': 'ap_limit', 'label': '体力'}, {'type': 'field', 'field': 'ap100_limit', 'label': '百体'}]},
+            {'type': 'row', 'children': [
+                {'type': 'csv', 'field': 'pass_limit', 'index': 0, 'length': 2, 'separator': ',', 'label': '简单'},
+                {'type': 'csv', 'field': 'pass_limit', 'index': 1, 'length': 2, 'separator': ',', 'label': '困难'}]}]},
+        {'type': 'mode', 'label': '伪神', 'children': [{'type': 'field', 'field': 'fakegod_limit', 'label': '行动次数'}]},
+        {'type': 'mode', 'label': '首领', 'children': [{'type': 'field', 'field': 'boss_limit', 'label': '挑战次数'}]},
+        {'type': 'remaining', 'columns': 2},
+    ]}
+    settings_layout_config: SettingsLayoutConfig = Field(default_factory=SettingsLayoutConfig)
+    settings_layout: ClassVar[list[dict]] = [
+        settings_section('scheduler', '任务调度', groups=[{'name': 'scheduler'}]),
+        settings_section('general_config', '通用设置', groups=[{'name': 'general_config'}]),
+        settings_section('switch_soul_config', '切换御魂', variants=[
+            {'id': key, 'label': label, 'groups': [{'name': 'switch_soul_config', 'fields': [
+                f'enable_switch_{key}', f'{key}_group_team', f'enable_switch_{key}_by_name', f'{key}_group_team_name']} ]}
+            for key, label in (('rich_man', '大富翁'), ('exp_encounter', '遭遇战'), ('ap', '体力'),
+                               ('pass', '门票简单'), ('pass_hard', '门票困难'), ('ap100', '百体'), ('boss', '首领'), ('fakegod', '伪神'))]),
+        settings_section('battle_config', '战斗配置', variants=[
+            {'id': key, 'label': label, 'groups': [{'name': f'{key}_battle_conf'}]}
+            for key, label in (('rich_man', '大富翁'), ('ap', '体力'), ('pass', '门票简单'),
+                               ('pass_hard', '门票困难'), ('ap100', '百体'), ('boss', '首领'), ('fakegod', '伪神'))]),
+    ]
+
     # OASX 按字段顺序排版：任务调度、通用设置、切换御魂、六种战斗配置。
     scheduler: Scheduler = Field(default_factory=Scheduler)
     general_config: GeneralConfig = Field(default_factory=GeneralConfig)
