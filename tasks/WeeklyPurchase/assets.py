@@ -329,7 +329,7 @@ class WeeklyPurchaseAssets:
 	# 黑蛋 
 	I_S_BLACK = RuleImage(roi_front=(588,143,78,83), roi_back=(588,143,78,83), threshold=0.9, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_black.png")
 	# description 
-	I_S_BUY_BLACK = RuleImage(roi_front=(777,508,173,60), roi_back=(777,508,173,60), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_buy_black.png")
+	I_S_BUY_BLACK = RuleImage(roi_front=(550,512,180,68), roi_back=(550,512,180,68), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_buy_black.png")
 	# description 
 	I_S_BUY_WHITE_FIVE = RuleImage(roi_front=(778,512,177,56), roi_back=(778,512,177,56), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_buy_white_five.png")
 	# description 
@@ -343,7 +343,7 @@ class WeeklyPurchaseAssets:
 	# description 
 	I_S_BUY_UP = RuleImage(roi_front=(762,412,56,54), roi_back=(762,412,56,54), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_buy_up.png")
 	# description 
-	I_S_CHECK_BLACK = RuleImage(roi_front=(811,225,108,178), roi_back=(811,225,108,178), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_check_black.png")
+	I_S_CHECK_BLACK = RuleImage(roi_front=(580,168,120,150), roi_back=(580,168,120,150), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_check_black.png")
 	# description 
 	I_S_CHECK_WHITE_FIVE = RuleImage(roi_front=(810,222,109,182), roi_back=(810,222,109,182), threshold=0.8, method="Template matching", profile="High", file="./tasks/WeeklyPurchase/shrine/shrine_s_check_white_five.png")
 	# description 
