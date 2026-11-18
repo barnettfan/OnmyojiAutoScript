@@ -91,8 +91,8 @@ class Window(Handle):
     def screenshot_desktop_bitblt(self):
         """桌面客户端后台截图：在 DPI 感知上下文内对客户区 DC 做 BitBlt。
 
-        客户端按物理像素原生渲染，感知上下文里取到的就是物理客户区（1280x720），
-        与资产 1:1，客户区 DC 原点即画面左上角、不含标题栏，故无偏移、无缩放。
+        客户区为 16:9 时，画面会映射到任务统一的 1280x720 逻辑坐标系；客户区 DC
+        原点即画面左上角、不含标题栏，故无坐标偏移。
         """
         self.desktop_window_restore_if_minimized()
         # 多开摆位重断言：客户端启动后会自行挪回屏幕中央，只在启动时摆一次压不住
@@ -130,7 +130,7 @@ class Window(Handle):
                             DeleteObject(saveBitMap.GetHandle())
                     finally:
                         ReleaseDC(self.screenshot_handle_num, hwndDc)
-        # 客户端锁定大小导致未校准到目标尺寸时兜底缩放，保证与资产同尺寸
+        # 保留用户的 16:9 窗口尺寸时，缩放到统一逻辑分辨率，保证与资产同尺寸
         target_w, target_h = self.screenshot_size
         if (widthScreen, heightScreen) != (target_w, target_h):
             imgSrceen = cv2.resize(imgSrceen, (target_w, target_h))

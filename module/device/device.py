@@ -284,8 +284,8 @@ class Device(DesktopDevice, Platform, Screenshot, Control, AppControl):
                 logger.error('Desktop client not running and auto-launch failed, '
                              'please start the game manually or check game_path')
                 raise GameNotRunningError('Desktop client auto-launch failed')
-            # 这里必然早于 app_handle_login，且是拉起客户端的唯一入口：客户区没校准到
-            # 1280x720 的话登录 OCR 与点击坐标全错。运行期重拉时 Device 对象是复用的，
+            # 这里必然早于 app_handle_login，且是拉起客户端的唯一入口：非 16:9 客户区会让
+            # 登录 OCR 与点击坐标失真。运行期重拉时 Device 对象是复用的，
             # _init_desktop 不会再跑，所以校准不能只挂在初始化路径上
             self.desktop_window_set_size()
             return

@@ -118,6 +118,9 @@ DESKTOP_LOGIN_POPUP_CLASS = 'MPAY_LOGIN'
 # 登录界面、重建游戏主窗口，实测这段空窗期在几百毫秒到数秒之间，6 轮 × 1s 足够覆盖
 DESKTOP_RESIZE_ATTEMPTS = 6
 DESKTOP_RESIZE_RETRY_INTERVAL = 1.0
+# 客户区接近 16:9 时，截图和输入坐标会映射到统一的 1280x720 逻辑坐标系，
+# 无须为追求原生 1:1 再调整窗口。0.1% 可覆盖 Windows 常见的 1366x768 像素取整。
+DESKTOP_16_9_ASPECT_TOLERANCE = 0.001
 # 关闭桌面客户端的强杀轮数。TerminateProcess 可能因权限被拒（实测本机出现过
 # (5, '拒绝访问。')），也可能进程正在退出但还没消失，因此杀完必须验证进程真的没了，
 # 没死就再杀一轮，而不是发完指令就当成功
@@ -1155,11 +1158,12 @@ class DesktopWindow:
         return True
 
     def desktop_window_set_size(self, width: int = 1280, height: int = 720) -> bool:
-        """桌面模式：检测窗口客户区尺寸，非目标大小时用 SetWindowPos 调整到 width×height。
+        """桌面模式：仅客户区非 16:9 时，用 SetWindowPos 调整到 width×height。
 
-        窗口位置保持不变；返回是否执行了调整。全过程在 DPI 感知上下文内完成，
-        GetClientRect/SetWindowPos 处理的都是物理像素，因此目标尺寸无需按缩放比换算，
-        调整后客户区物理尺寸恰为 width×height，游戏画面与资产 1:1 对应。
+        16:9 窗口保留用户当前大小，截图和点击会分别映射到/从 1280×720 逻辑坐标系；
+        非 16:9 才强制校准，避免游戏界面被非等比拉伸。窗口位置保持不变；返回是否
+        执行了调整。全过程在 DPI 感知上下文内完成，GetClientRect/SetWindowPos
+        处理的都是物理像素。
 
         客户端确认登录弹窗后会销毁登录界面、重建游戏主窗口，调整过程中旧 hwnd 随时可能
         失效。此时不抛异常也不重拉客户端（进程还活着），而是按 PID 重新绑定重建后的
@@ -1202,8 +1206,8 @@ class DesktopWindow:
             # 多开摆位与尺寸校准解耦：客户端启动后会自行把窗口挪回屏幕中央，
             # 摆位只挂在「尺寸不对」的分支上会被尺寸已正确的窗口整份跳过
             self._desktop_assert_window_pos(hwnd)
-            if client_w == width and client_h == height:
-                logger.info('Desktop client size already matches target')
+            if self._desktop_client_is_16_9(client_w, client_h):
+                logger.info('Desktop client aspect ratio already matches 16:9')
                 return False
             # 用 AdjustWindowRectEx 精确计算含标题栏/边框的窗口总尺寸
             style = GetWindowLong(hwnd, GWL_STYLE)
@@ -1237,6 +1241,13 @@ class DesktopWindow:
                     logger.warning(f'SetWindowPos failed during calibration (hwnd={hwnd}): {e}')
                     return None
             return True
+
+    @staticmethod
+    def _desktop_client_is_16_9(width: int, height: int) -> bool:
+        """判断客户区是否可按 16:9 映射到 1280×720 逻辑坐标系。"""
+        if width <= 0 or height <= 0:
+            return False
+        return abs(width / height - 16 / 9) <= DESKTOP_16_9_ASPECT_TOLERANCE
 
     # ------------------------------------------------------------------ 桌面客户端自动生命周期
 

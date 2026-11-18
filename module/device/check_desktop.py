@@ -137,6 +137,28 @@ class DesktopChecks(unittest.TestCase):
             delete.assert_called_once_with(7)
             release.assert_called_once_with(1, 42)
 
+    def test_desktop_resize_only_when_client_is_not_16_by_9(self):
+        """16:9 客户区保留当前尺寸，其他比例才校准为统一逻辑画面。"""
+        owner = SimpleNamespace(root_handle_num=1,
+                                _desktop_assert_window_pos=Mock(),
+                                _desktop_client_is_16_9=desktop.DesktopWindow._desktop_client_is_16_9)
+        with patch.object(desktop, 'IsWindow', return_value=True), \
+                patch.object(desktop, 'dpi_awareness', return_value=nullcontext()), \
+                patch.object(desktop, 'SetWindowPos') as set_window_pos:
+            for size in ((1280, 720), (1600, 900), (1366, 768)):
+                owner._desktop_client_size = Mock(return_value=size)
+                self.assertFalse(desktop.DesktopWindow._desktop_try_set_size(owner, 1280, 720))
+            set_window_pos.assert_not_called()
+
+        owner._desktop_client_size = Mock(side_effect=[(1024, 768), (1280, 720)])
+        with patch.object(desktop, 'IsWindow', return_value=True), \
+                patch.object(desktop, 'dpi_awareness', return_value=nullcontext()), \
+                patch.object(desktop, 'GetWindowLong', return_value=0), \
+                patch.object(desktop, '_window_total_size', return_value=(1300, 740)), \
+                patch.object(desktop, 'SetWindowPos') as set_window_pos:
+            self.assertTrue(desktop.DesktopWindow._desktop_try_set_size(owner, 1280, 720))
+        set_window_pos.assert_called_once()
+
     def test_roi_padding_is_scoped_and_brightness_area_does_not_change(self):
         self.assertEqual(ROI_MATCH_PAD.get(), 0)
         with roi_match_padding(2):
