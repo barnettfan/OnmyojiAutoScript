@@ -30,7 +30,7 @@ import hashlib
 import tempfile
 from functools import wraps
 from filelock import FileLock
-from ctypes import c_long, byref, POINTER, Structure, wintypes
+from ctypes import byref, wintypes
 
 from contextlib import contextmanager
 from pathlib import Path
@@ -38,12 +38,12 @@ from pathlib import Path
 from win32api import SendMessage
 from win32process import GetWindowThreadProcessId
 from win32gui import (GetWindowText, EnumWindows, GetWindowRect, IsWindow,
-                      GetClientRect, ClientToScreen, GetWindowLong,
+                      GetClientRect, ClientToScreen,
                       SetWindowPos, GetClassName, IsIconic, ShowWindow,
                       SetWindowText)
-from win32con import (WM_KEYDOWN, WM_KEYUP, VK_RETURN, GWL_STYLE, GWL_EXSTYLE,
+from win32con import (WM_KEYDOWN, WM_KEYUP, VK_RETURN,
                       HWND_TOP, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE,
-                      SWP_SHOWWINDOW, SW_RESTORE)
+                      SW_RESTORE)
 
 from module.base.decorator import del_cached_property
 from module.exception import EmulatorNotRunningError, RequestHumanTakeover
@@ -114,13 +114,6 @@ DESKTOP_WINDOW_READY_POLL_INTERVAL = 0.5
 # 也无法用图像识别处理，只能按类名单独定位并注入消息。
 DESKTOP_LOGIN_POPUP_CLASS = 'MPAY_LOGIN'
 
-# 调整窗口尺寸时撞上客户端重建窗口的重试轮数与间隔（秒）。客户端确认登录弹窗后销毁
-# 登录界面、重建游戏主窗口，实测这段空窗期在几百毫秒到数秒之间，6 轮 × 1s 足够覆盖
-DESKTOP_RESIZE_ATTEMPTS = 6
-DESKTOP_RESIZE_RETRY_INTERVAL = 1.0
-# 客户区接近 16:9 时，截图和输入坐标会映射到统一的 1280x720 逻辑坐标系，
-# 无须为追求原生 1:1 再调整窗口。0.1% 可覆盖 Windows 常见的 1366x768 像素取整。
-DESKTOP_16_9_ASPECT_TOLERANCE = 0.001
 # 关闭桌面客户端的强杀轮数。TerminateProcess 可能因权限被拒（实测本机出现过
 # (5, '拒绝访问。')），也可能进程正在退出但还没消失，因此杀完必须验证进程真的没了，
 # 没死就再杀一轮，而不是发完指令就当成功
@@ -216,23 +209,6 @@ def desktop_keep_screen_on(enable: bool) -> None:
         logger.info(f'Desktop screen keep-awake {"ON" if enable else "OFF"}')
     except Exception as e:
         logger.warning(f'SetThreadExecutionState({enable}) failed: {e}')
-
-
-def _window_total_size(width: int, height: int, style: int, ex_style: int) -> tuple:
-    """用 user32.AdjustWindowRectEx 计算包含标题栏/边框的窗口总尺寸 (w, h)。
-
-    pywin32 未导出 AdjustWindowRectEx，故用 ctypes 调用。
-    """
-    user32 = ctypes.windll.user32
-
-    class RECT(Structure):
-        _fields_ = [('left', c_long), ('top', c_long), ('right', c_long), ('bottom', c_long)]
-
-    user32.AdjustWindowRectEx.argtypes = [POINTER(RECT), c_long, c_long, c_long]
-    user32.AdjustWindowRectEx.restype = wintypes.BOOL
-    rect = RECT(0, 0, width, height)
-    user32.AdjustWindowRectEx(byref(rect), style, False, ex_style)
-    return rect.right - rect.left, rect.bottom - rect.top
 
 
 def _desktop_process_image(pid) -> str:
@@ -1158,96 +1134,15 @@ class DesktopWindow:
         return True
 
     def desktop_window_set_size(self, width: int = 1280, height: int = 720) -> bool:
-        """桌面模式：仅客户区非 16:9 时，用 SetWindowPos 调整到 width×height。
+        """保留桌面客户端的当前窗口尺寸。
 
-        16:9 窗口保留用户当前大小，截图和点击会分别映射到/从 1280×720 逻辑坐标系；
-        非 16:9 才强制校准，避免游戏界面被非等比拉伸。窗口位置保持不变；返回是否
-        执行了调整。全过程在 DPI 感知上下文内完成，GetClientRect/SetWindowPos
-        处理的都是物理像素。
-
-        客户端确认登录弹窗后会销毁登录界面、重建游戏主窗口，调整过程中旧 hwnd 随时可能
-        失效。此时不抛异常也不重拉客户端（进程还活着），而是按 PID 重新绑定重建后的
-        窗口再试，最多 DESKTOP_RESIZE_ATTEMPTS 轮。
+        ``width`` 与 ``height`` 仅为兼容既有调用方保留，桌面模式不再调用
+        ``SetWindowPos`` 修改窗口尺寸。后台截图仍会映射到统一的 1280×720 逻辑
+        坐标系，输入则按当前客户区的实际宽高反向映射。
         """
-        if not getattr(self, 'is_desktop_window', False):
-            return False
-        for attempt in range(1, DESKTOP_RESIZE_ATTEMPTS + 1):
-            result = self._desktop_try_set_size(width, height)
-            if result is not None:
-                return result
-            if attempt >= DESKTOP_RESIZE_ATTEMPTS:
-                break
-            logger.info(f'Desktop window invalid, rebind and retry resize '
-                        f'({attempt}/{DESKTOP_RESIZE_ATTEMPTS})')
-            time.sleep(DESKTOP_RESIZE_RETRY_INTERVAL)
-            self._desktop_rebind_window()
-        logger.warning(f'Desktop window resize gave up after {DESKTOP_RESIZE_ATTEMPTS} attempts, '
-                       f'window kept invalid')
+        if getattr(self, 'is_desktop_window', False):
+            logger.info('Desktop client window size preserved; screenshot/input use logical 1280x720 mapping')
         return False
-
-    def _desktop_try_set_size(self, width: int, height: int):
-        """单轮尝试调整窗口尺寸。
-
-        返回 True/False 表示本轮已得出结论（是否执行了调整）；返回 None 表示句柄失效，
-        需由调用方重新绑定窗口后再试。三态的意义在于把「尺寸本来就对」（False）和
-        「窗口正在重建」（None）区分开，否则前者会白等重试。
-        """
-        hwnd = self.root_handle_num
-        if not hwnd or not IsWindow(hwnd):
-            logger.warning(f'Desktop window handle invalid (hwnd={hwnd})')
-            return None
-        with dpi_awareness():
-            size = self._desktop_client_size(hwnd)
-            if size is None:
-                logger.warning(f'Desktop window vanished before resize (hwnd={hwnd})')
-                return None
-            client_w, client_h = size
-            logger.info(f'Desktop client size: {client_w}x{client_h} (physical), target {width}x{height}')
-            # 多开摆位与尺寸校准解耦：客户端启动后会自行把窗口挪回屏幕中央，
-            # 摆位只挂在「尺寸不对」的分支上会被尺寸已正确的窗口整份跳过
-            self._desktop_assert_window_pos(hwnd)
-            if self._desktop_client_is_16_9(client_w, client_h):
-                logger.info('Desktop client aspect ratio already matches 16:9')
-                return False
-            # 用 AdjustWindowRectEx 精确计算含标题栏/边框的窗口总尺寸
-            style = GetWindowLong(hwnd, GWL_STYLE)
-            ex_style = GetWindowLong(hwnd, GWL_EXSTYLE)
-            total_w, total_h = _window_total_size(width, height, style, ex_style)
-            logger.info(f'Resize desktop window to {total_w}x{total_h} to get client {width}x{height}')
-            try:
-                SetWindowPos(hwnd, HWND_TOP, 0, 0, total_w, total_h, SWP_NOMOVE | SWP_SHOWWINDOW)
-            except Exception as e:
-                # 拒绝访问通常是目标窗口权限更高（游戏以管理员运行）或客户端锁定窗口大小
-                logger.error(f'SetWindowPos failed: {e}. '
-                             f'请以管理员身份运行 OAS，或手动把游戏窗口设为 1280x720')
-                return False
-            # 校准：SetWindowPos 后的实际客户区可能与目标差几像素，按差值持续修正。
-            # SetWindowPos 本身可能正好撞上客户端重建窗口，因此每轮都要重新确认句柄有效
-            for _ in range(5):
-                size = self._desktop_client_size(hwnd)
-                if size is None:
-                    logger.warning(f'Desktop window vanished during resize (hwnd={hwnd}), '
-                                   f'client is rebuilding its window')
-                    return None
-                cw, ch = size
-                if cw == width and ch == height:
-                    return True
-                total_w += width - cw
-                total_h += height - ch
-                logger.info(f'Calibrate desktop window to {total_w}x{total_h}, current client {cw}x{ch}')
-                try:
-                    SetWindowPos(hwnd, HWND_TOP, 0, 0, total_w, total_h, SWP_NOMOVE | SWP_SHOWWINDOW)
-                except Exception as e:
-                    logger.warning(f'SetWindowPos failed during calibration (hwnd={hwnd}): {e}')
-                    return None
-            return True
-
-    @staticmethod
-    def _desktop_client_is_16_9(width: int, height: int) -> bool:
-        """判断客户区是否可按 16:9 映射到 1280×720 逻辑坐标系。"""
-        if width <= 0 or height <= 0:
-            return False
-        return abs(width / height - 16 / 9) <= DESKTOP_16_9_ASPECT_TOLERANCE
 
     # ------------------------------------------------------------------ 桌面客户端自动生命周期
 
@@ -1672,7 +1567,7 @@ class DesktopWindow:
     def desktop_window_restore_if_minimized(self, wait: float = 3.0) -> bool:
         """桌面窗口被最小化（用户误操作）时还原并等待客户区恢复，返回是否发生过还原。
 
-        还原成功后若客户区尺寸偏离目标（1280x720），一并重校准，保证识别 1:1。
+        还原后保持原有尺寸；截图与输入会继续按当前客户区映射到 1280x720 逻辑坐标系。
         """
         if not getattr(self, 'is_desktop_window', False):
             return False

@@ -37,7 +37,7 @@ def bind_desktop_mode(config_name: str, game_path: str = '', profile_dir: str = 
 
 
 def launch_and_check(config_name: str) -> None:
-    """按当前 desktop 配置启动一个实例并校准窗口尺寸，验证配置可用。"""
+    """按当前 desktop 配置启动一个实例，保留用户窗口尺寸并验证配置可用。"""
     from module.device.device import Device
     from module.device.method.desktop_impl import desktop_launch_instance
 
@@ -47,7 +47,7 @@ def launch_and_check(config_name: str) -> None:
         return
     device = Device(config)
     device.desktop_window_set_size()
-    logger.info('桌面客户端已启动并完成窗口校准，可以启动脚本了')
+    logger.info('桌面客户端已启动，窗口尺寸保持不变，可以启动脚本了')
 
 
 def main():
@@ -56,7 +56,7 @@ def main():
     parser.add_argument('--path', default='', help='游戏安装目录（含 bin\\onmyoji.exe 的根目录）')
     parser.add_argument('--profile', default='', help='多开档案目录（每个配置一个，实现账号隔离）')
     parser.add_argument('--launch', action='store_true',
-                        help='切换后立即启动一个客户端实例并校准窗口尺寸')
+                        help='切换后立即启动一个客户端实例并验证配置')
     args = parser.parse_args()
 
     bind_desktop_mode(args.config, args.path, args.profile)

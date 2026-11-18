@@ -91,7 +91,7 @@ class Window(Handle):
     def screenshot_desktop_bitblt(self):
         """桌面客户端后台截图：在 DPI 感知上下文内对客户区 DC 做 BitBlt。
 
-        客户区为 16:9 时，画面会映射到任务统一的 1280x720 逻辑坐标系；客户区 DC
+        无论客户区比例如何，画面都会映射到任务统一的 1280x720 逻辑坐标系；客户区 DC
         原点即画面左上角、不含标题栏，故无坐标偏移。
         """
         self.desktop_window_restore_if_minimized()
@@ -130,7 +130,7 @@ class Window(Handle):
                             DeleteObject(saveBitMap.GetHandle())
                     finally:
                         ReleaseDC(self.screenshot_handle_num, hwndDc)
-        # 保留用户的 16:9 窗口尺寸时，缩放到统一逻辑分辨率，保证与资产同尺寸
+        # 保留任意窗口尺寸，缩放到统一逻辑分辨率，保证与资产同尺寸
         target_w, target_h = self.screenshot_size
         if (widthScreen, heightScreen) != (target_w, target_h):
             imgSrceen = cv2.resize(imgSrceen, (target_w, target_h))

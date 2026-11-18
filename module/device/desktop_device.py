@@ -105,6 +105,5 @@ class DesktopDevice:
         # 「元素存在」判成「不存在」。这里统一外扩 2px 吸收之，模拟器模式保持 0。
         from module.atom.image import DESKTOP_ROI_MATCH_PAD
         self.image_roi_padding = DESKTOP_ROI_MATCH_PAD
-        # 保留 16:9 客户区的用户尺寸；非 16:9 才校准到 1280x720，保证任务坐标系不变。
-        # 窗口存在性已由 __init__ 的 _desktop_ensure_launched 保证，运行期掉了由 Restart 负责重拉
+        # 保留用户的窗口尺寸；截图/输入独立映射到 1280×720 逻辑坐标系。
         self.desktop_window_set_size()
