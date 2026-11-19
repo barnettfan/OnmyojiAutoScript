@@ -17,6 +17,7 @@ from module.server.script_router import script_app
 from module.server.stats_router import stats_app
 from module.server.tool_router import tool_app
 from module.server.chesslineup_router import chesslineup_app
+from module.server.mcp_server import mcp_application, mcp_lifespan
 from starlette import status
 from starlette.responses import JSONResponse
 from module.server.setting import State
@@ -26,9 +27,10 @@ from module.server.main_manager import mm
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await on_startup()
-    yield
-    await on_shutdown()
+    async with mcp_lifespan():
+        await on_startup()
+        yield
+        await on_shutdown()
 
 app = FastAPI(
     title='OAS',
@@ -51,6 +53,8 @@ app.include_router(stats_app)
 app.include_router(log_app)
 app.include_router(tool_app)
 app.include_router(chesslineup_app)
+# 任务制作 MCP 仅接受回环客户端，内部同时限制模拟器控制能力。
+app.mount('/mcp', mcp_application, name='oas_task_authoring_mcp')
 
 app.mount('/tool/chesslineup/static', StaticFiles(directory=str(
     Path(__file__).resolve().parent / 'web/chesslineup/static')), name='chesslineup_static')

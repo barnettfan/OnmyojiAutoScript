@@ -307,5 +307,13 @@ oas.bat
 # Locks for local lineup editor writes
 /tasks/Chess/strategy/*.lock
 
+# Repository-shared OAS task-authoring integration only; keep other local AI files ignored.
+!/.codex/
+!/.codex/config.toml
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/oas-task-authoring/
+!/.agents/skills/oas-task-authoring/**
+
 # Local DraftDuel battle records, checkpoints and locks; template stays tracked.
 /data/DraftDuel/

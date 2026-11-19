@@ -97,6 +97,8 @@ class EmulatorCaptureSession:
         self._command_queue = None
         self._response_queue = None
         self._frame_lock = threading.Lock()
+        # 截图与设备操作必须按顺序等待各自的 IPC 响应，避免跨请求串包。
+        self._command_lock = threading.Lock()
         self._latest_jpeg: bytes | None = None
         self._updated_at = 0.0
         self._retry_count = 0
@@ -259,57 +261,113 @@ class EmulatorCaptureSession:
                 return None
             return bytes(self._latest_jpeg)
 
-    def capture_latest_frame(self, output_file: Path) -> None:
-        self._drain_updates()
-        with self._frame_lock:
-            state = self.state
-            error = self.error
-
-        if state != "running":
-            if state == "error":
-                raise AnnotatorError("emulator_error", f"模拟器画面不可用: {error or 'unknown'}", 409)
-            if state == "starting":
-                raise AnnotatorError("emulator_starting", "模拟器画面尚未就绪，请稍后重试", 409)
-            raise AnnotatorError("emulator_not_running", "模拟器画面未启动", 409)
-
-        if self._command_queue is None or self._response_queue is None:
-            raise AnnotatorError("emulator_not_running", "模拟器画面未启动", 409)
-
-        request_id = uuid.uuid4().hex
-        try:
-            self._command_queue.put_nowait(
-                {
-                    "type": "capture",
-                    "request_id": request_id,
-                    "output_file": str(output_file.resolve()),
-                }
-            )
-        except Exception as e:
-            raise AnnotatorError("capture_failed", "提交截图请求失败", 500) from e
-
-        deadline = time.time() + EMULATOR_CAPTURE_COMMAND_TIMEOUT_SECONDS
-        while time.time() < deadline:
+    def _send_command(self, command: dict[str, Any], timeout_message: str) -> None:
+        """向采集进程提交串行命令，并等待同一个请求的响应。"""
+        with self._command_lock:
             self._drain_updates()
-            wait_seconds = min(0.1, deadline - time.time())
-            if wait_seconds <= 0:
-                break
+            with self._frame_lock:
+                state = self.state
+                error = self.error
+
+            if state != "running":
+                if state == "error":
+                    raise AnnotatorError("emulator_error", f"模拟器画面不可用: {error or 'unknown'}", 409)
+                if state == "starting":
+                    raise AnnotatorError("emulator_starting", "模拟器画面尚未就绪，请稍后重试", 409)
+                raise AnnotatorError("emulator_not_running", "模拟器画面未启动", 409)
+
+            if self._command_queue is None or self._response_queue is None:
+                raise AnnotatorError("emulator_not_running", "模拟器画面未启动", 409)
+
+            request_id = uuid.uuid4().hex
+            command["request_id"] = request_id
             try:
-                response = self._response_queue.get(timeout=wait_seconds)
-            except QueueEmpty:
-                continue
+                self._command_queue.put_nowait(command)
+            except Exception as error:
+                raise AnnotatorError("command_failed", "提交模拟器命令失败", 500) from error
 
-            if str(response.get("request_id", "")) != request_id:
-                continue
-            if response.get("ok"):
-                return
+            deadline = time.time() + EMULATOR_CAPTURE_COMMAND_TIMEOUT_SECONDS
+            while time.time() < deadline:
+                self._drain_updates()
+                wait_seconds = min(0.1, deadline - time.time())
+                if wait_seconds <= 0:
+                    break
+                try:
+                    response = self._response_queue.get(timeout=wait_seconds)
+                except QueueEmpty:
+                    continue
 
-            code = str(response.get("code", "")).strip() or "capture_failed"
-            message = str(response.get("message", "")).strip() or "保存截图失败"
-            status_code = 500 if code == "capture_failed" else 400
-            raise AnnotatorError(code, message, status_code)
+                if str(response.get("request_id", "")) != request_id:
+                    continue
+                if response.get("ok"):
+                    return
 
-        self._drain_updates()
-        raise AnnotatorError("capture_timeout", "保存截图超时", 504)
+                code = str(response.get("code", "")).strip() or "command_failed"
+                message = str(response.get("message", "")).strip() or "模拟器命令执行失败"
+                status_code = 500 if code in {"capture_failed", "action_failed"} else 400
+                raise AnnotatorError(code, message, status_code)
+
+            self._drain_updates()
+            raise AnnotatorError("command_timeout", timeout_message, 504)
+
+    def capture_latest_frame(self, output_file: Path) -> None:
+        self._send_command(
+            {
+                "type": "capture",
+                "output_file": str(output_file.resolve()),
+            },
+            "保存截图超时",
+        )
+
+    @staticmethod
+    def _coordinate(value: Any, name: str) -> int:
+        """将 MCP 的坐标参数规范为有限整数，拒绝布尔值和非数字。"""
+        if isinstance(value, bool):
+            raise AnnotatorError("invalid_coordinate", f"{name} 必须是整数", 400)
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as error:
+            raise AnnotatorError("invalid_coordinate", f"{name} 必须是整数", 400) from error
+        if not math.isfinite(number) or not number.is_integer():
+            raise AnnotatorError("invalid_coordinate", f"{name} 必须是有限整数", 400)
+        return int(number)
+
+    @staticmethod
+    def _duration(value: Any, action_name: str) -> float:
+        """验证实时滑动或长按的安全时长范围。"""
+        if isinstance(value, bool):
+            raise AnnotatorError("invalid_duration", f"{action_name}时长必须是秒数", 400)
+        try:
+            duration = float(value)
+        except (TypeError, ValueError) as error:
+            raise AnnotatorError("invalid_duration", f"{action_name}时长必须是秒数", 400) from error
+        if not math.isfinite(duration) or not 0.05 <= duration <= 60:
+            raise AnnotatorError("invalid_duration", f"{action_name}时长必须在 0.05 到 60 秒之间", 400)
+        return duration
+
+    def perform_action(self, action: str, **params: Any) -> dict[str, Any]:
+        """在最近一帧对应的模拟器上执行点击、滑动或长按。"""
+        normalized_action = str(action or "").strip()
+        command: dict[str, Any] = {"type": "action", "action": normalized_action}
+
+        if normalized_action == "click":
+            command["x"] = self._coordinate(params.get("x"), "x")
+            command["y"] = self._coordinate(params.get("y"), "y")
+        elif normalized_action == "long_click":
+            command["x"] = self._coordinate(params.get("x"), "x")
+            command["y"] = self._coordinate(params.get("y"), "y")
+            command["duration"] = self._duration(params.get("duration"), "长按")
+        elif normalized_action == "swipe":
+            command["x1"] = self._coordinate(params.get("x1"), "x1")
+            command["y1"] = self._coordinate(params.get("y1"), "y1")
+            command["x2"] = self._coordinate(params.get("x2"), "x2")
+            command["y2"] = self._coordinate(params.get("y2"), "y2")
+            command["duration"] = self._duration(params.get("duration"), "滑动")
+        else:
+            raise AnnotatorError("invalid_action", "只支持 click、swipe 或 long_click", 400)
+
+        self._send_command(command, "模拟器操作超时")
+        return {"action": normalized_action, "params": {key: value for key, value in command.items() if key not in {"type", "action"}}}
 
 
 class AnnotatorSession:
@@ -693,6 +751,13 @@ class AnnotatorManager:
         image = session.add_image(target, "capture", target.name)
         logger.info(f"[annotator] capture frame, session={session_id}, target={target}")
         return image.to_dict(session_id)
+
+    def perform_emulator_action(self, session_id: str, action: str, **params: Any) -> dict[str, Any]:
+        """通过当前采集会话的 Device 执行一次显式模拟器操作。"""
+        session = self._get_session(session_id)
+        result = session.capture_session.perform_action(action, **params)
+        logger.info(f"[annotator] emulator action, session={session_id}, action={result['action']}")
+        return result
 
     @staticmethod
     def _format_roi_number(value: float) -> str:

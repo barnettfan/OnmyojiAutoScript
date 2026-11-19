@@ -16,12 +16,15 @@ cn2an==0.5.23
 
 # Web
 paho-mqtt==1.6.1
-fastapi==0.104.1
+# Streamable HTTP MCP requires AnyIO 4; this FastAPI range supports it.
+fastapi>=0.115,<0.116
 python-multipart==0.0.9
 uvicorn==0.38.0
 websockets==13.1
 zerorpc==0.6.3
-pydantic==2.10.0
+pydantic>=2.11,<2.12
+# Embedded task-authoring MCP server.
+mcp==1.8.1
 
 # Utils
 rich==13.3.5

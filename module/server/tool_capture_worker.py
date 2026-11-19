@@ -81,7 +81,64 @@ def _put_response(queue, request_id: str, ok: bool, code: str = "", message: str
         pass
 
 
-def _handle_commands(command_queue, response_queue, latest_frame) -> bool:
+def _validate_point(point: tuple[int, int], width: int, height: int) -> str:
+    """检查标注工具传入的坐标是否落在当前模拟器画面内。"""
+    x, y = point
+    if 0 <= x < width and 0 <= y < height:
+        return ""
+    return f"坐标超出最近一帧范围: ({x}, {y}), frame={width}x{height}"
+
+
+def _handle_action(device: Device | None, latest_frame, command: dict[str, Any]) -> tuple[bool, str, str]:
+    """在采集进程中使用同一 Device 实例执行显式的实时操作。"""
+    if device is None:
+        return False, "emulator_not_running", "模拟器尚未就绪"
+    if latest_frame is None:
+        return False, "no_frame", "当前没有可用帧，无法执行操作"
+
+    try:
+        height, width = latest_frame.shape[:2]
+        action = str(command.get("action", "")).strip()
+        if action == "click":
+            point = (int(command["x"]), int(command["y"]))
+            message = _validate_point(point, width, height)
+            if message:
+                return False, "invalid_coordinate", message
+            device.click(*point, control_name="AnnotatorClick")
+            return True, "", ""
+
+        if action == "long_click":
+            point = (int(command["x"]), int(command["y"]))
+            duration = float(command["duration"])
+            message = _validate_point(point, width, height)
+            if message:
+                return False, "invalid_coordinate", message
+            if not 0.05 <= duration <= 60:
+                return False, "invalid_duration", "长按时长必须在 0.05 到 60 秒之间"
+            device.long_click(*point, duration=duration, control_name="AnnotatorLongClick")
+            return True, "", ""
+
+        if action == "swipe":
+            p1 = (int(command["x1"]), int(command["y1"]))
+            p2 = (int(command["x2"]), int(command["y2"]))
+            duration = float(command["duration"])
+            message = _validate_point(p1, width, height) or _validate_point(p2, width, height)
+            if message:
+                return False, "invalid_coordinate", message
+            if not 0.05 <= duration <= 60:
+                return False, "invalid_duration", "滑动时长必须在 0.05 到 60 秒之间"
+            device.swipe(list(p1), list(p2), duration=duration, control_name="AnnotatorSwipe")
+            return True, "", ""
+    except (KeyError, TypeError, ValueError) as error:
+        return False, "invalid_action", f"操作参数非法: {error}"
+    except Exception as error:
+        logger.exception("[annotator] emulator action failed")
+        return False, "action_failed", _format_error_message(error)
+
+    return False, "invalid_action", "不支持的模拟器操作"
+
+
+def _handle_commands(command_queue, response_queue, latest_frame, device: Device | None = None) -> bool:
     stop_requested = False
     while True:
         try:
@@ -92,6 +149,14 @@ def _handle_commands(command_queue, response_queue, latest_frame) -> bool:
         command_type = str(command.get("type", "")).strip()
         if command_type == "stop":
             stop_requested = True
+            continue
+
+        if command_type == "action":
+            request_id = str(command.get("request_id", "")).strip()
+            if not request_id:
+                continue
+            ok, code, message = _handle_action(device, latest_frame, command)
+            _put_response(response_queue, request_id, ok, code, message)
             continue
 
         if command_type != "capture":
@@ -114,13 +179,13 @@ def _handle_commands(command_queue, response_queue, latest_frame) -> bool:
     return stop_requested
 
 
-def _sleep_with_commands(seconds: float, command_queue, response_queue, latest_frame) -> bool:
+def _sleep_with_commands(seconds: float, command_queue, response_queue, latest_frame, device: Device | None) -> bool:
     deadline = time.time() + max(0.0, seconds)
     while time.time() < deadline:
-        if _handle_commands(command_queue, response_queue, latest_frame):
+        if _handle_commands(command_queue, response_queue, latest_frame, device):
             return True
         time.sleep(min(0.05, max(0.0, deadline - time.time())))
-    return _handle_commands(command_queue, response_queue, latest_frame)
+    return _handle_commands(command_queue, response_queue, latest_frame, device)
 
 
 def run_annotator_capture_worker(
@@ -155,7 +220,7 @@ def run_annotator_capture_worker(
     try:
         config = Config(config_name=config_name)
         while True:
-            if _handle_commands(command_queue, response_queue, latest_frame):
+            if _handle_commands(command_queue, response_queue, latest_frame, device):
                 break
 
             if device is None:
@@ -197,6 +262,7 @@ def run_annotator_capture_worker(
                             command_queue,
                             response_queue,
                             latest_frame,
+                            device,
                         ):
                             break
                         continue
@@ -238,6 +304,7 @@ def run_annotator_capture_worker(
                         command_queue,
                         response_queue,
                         latest_frame,
+                        device,
                     ):
                         break
                     continue
@@ -266,7 +333,7 @@ def run_annotator_capture_worker(
                     },
                 )
 
-            if _sleep_with_commands(interval, command_queue, response_queue, latest_frame):
+            if _sleep_with_commands(interval, command_queue, response_queue, latest_frame, device):
                 break
     except Exception:
         final_state = "error"
@@ -278,7 +345,8 @@ def run_annotator_capture_worker(
         )
     finally:
         _release_device(device)
-        _handle_commands(command_queue, response_queue, latest_frame)
+        device = None
+        _handle_commands(command_queue, response_queue, latest_frame, device)
         if final_state == "error":
             _put_state(
                 state_queue,
