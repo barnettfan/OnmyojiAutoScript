@@ -400,7 +400,15 @@ class ScriptTask(WQExplore, SecretScriptTask, WantedQuestsAssets):
             click_count = 0
             while 1:
                 self.screenshot()
-                if self.get_current_page() in [page_battle_prepare, page_battle]:
+                # 这里只能在战斗页集合中识别。秘闻备战页偶尔会同时命中 page_main，
+                # 若走全局 get_current_page()，优先级更高的 page_main 会覆盖备战页，
+                # 导致没有进入通用战斗，也不会点击“准备”。
+                battle_page = self.detect_page_in(
+                    page_battle_prepare,
+                    page_battle,
+                    include_global=False,
+                )
+                if battle_page is not None:
                     self.run_general_battle(self.battle_config, exit_matcher=any_of(self.I_UI_BACK_RED, self.I_WQSE_SPECIAL_FIRE))
                     self._finish_secret_battle_reward()
                     break
