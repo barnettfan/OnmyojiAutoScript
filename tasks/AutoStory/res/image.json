@@ -70,6 +70,16 @@
     "description": ""
   },
   {
+    "itemName": "story_character_showcase",
+    "imageName": "res_story_character_showcase.png",
+    "roiFront": "1184,96,66,27",
+    "roiBack": "1148,72,124,57",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": ""
+  },
+  {
     "itemName": "story_chat_skip",
     "imageName": "res_story_chat_skip.png",
     "roiFront": "839,560,59,23",
@@ -104,6 +114,16 @@
     "imageName": "res_loading_1.png",
     "roiFront": "606,343,80,35",
     "roiBack": "577,324,130,76",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": ""
+  },
+  {
+    "itemName": "click_blank_close",
+    "imageName": "res_click_blank_close.png",
+    "roiFront": "564,661,152,34",
+    "roiBack": "549,630,183,80",
     "method": "Template matching",
     "threshold": 0.8,
     "profile": "High",

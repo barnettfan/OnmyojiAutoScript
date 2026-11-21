@@ -35,6 +35,8 @@ class AutoStoryAssets:
 	#  
 	I_STORY_ONMYOJI_EYE = RuleImage(roi_front=(589,176,56,40), roi_back=(0,0,1280,720), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_story_onmyoji_eye.png")
 	#  
+	I_STORY_CHARACTER_SHOWCASE = RuleImage(roi_front=(1184,96,66,27), roi_back=(1148,72,124,57), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_story_character_showcase.png")
+	#
 	I_STORY_CHAT_SKIP = RuleImage(roi_front=(839,560,59,23), roi_back=(804,539,124,57), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_story_chat_skip.png")
 	#  
 	I_NEW_ONMYOJI_RED_CLOSE = RuleImage(roi_front=(1148,72,42,45), roi_back=(1122,38,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_new_onmyoji_red_close.png")
@@ -42,5 +44,7 @@ class AutoStoryAssets:
 	I_LOADING_2 = RuleImage(roi_front=(606,294,66,98), roi_back=(577,258,122,191), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_loading_2.png")
 	#  
 	I_LOADING_1 = RuleImage(roi_front=(606,343,80,35), roi_back=(577,324,130,76), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_loading_1.png")
+	#
+	I_CLICK_BLANK_CLOSE = RuleImage(roi_front=(564,661,152,34), roi_back=(549,630,183,80), threshold=0.8, method="Template matching", profile="High", file="./tasks/AutoStory/res/res_click_blank_close.png")
 
 

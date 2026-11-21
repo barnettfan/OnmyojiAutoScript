@@ -12,6 +12,9 @@ from tasks.GameUi.game_ui import GameUi
 from tasks.GameUi.page import page_battle_prepare, page_battle_result, page_reward
 
 
+STORY_BATTLE_AUTO_CHECK_DELAY = 5.0
+
+
 class _StoryFinished(Exception):
     """识别到庭院主界面，正常结束当前辅助流程。"""
 
@@ -25,6 +28,9 @@ class ScriptTask(GeneralBattle, GameUi, AutoStoryAssets):
             # 加载覆盖层出现时只等待和刷新，不执行点击或庭院结束判断。
             if self.appear(self.I_LOADING_1) or self.appear(self.I_LOADING_2):
                 time.sleep(0.4)
+                continue
+            # 剧情、战斗和未识别过渡页均可能出现“点击空白处关闭”提示。
+            if self.appear_then_click(self.I_CLICK_BLANK_CLOSE, interval=0.4):
                 continue
             if getattr(self, '_story_monitor_enabled', False):
                 if self.appear(self.I_NEW_ONMYOJI_RED_CLOSE):
@@ -139,7 +145,11 @@ class ScriptTask(GeneralBattle, GameUi, AutoStoryAssets):
             else:
                 self._reset_story_idle()
             return
-        for target in (self.I_STORY_CHAT_1, self.I_STORY_CHAT_2):
+        for target in (
+                self.I_STORY_CHAT_1,
+                self.I_STORY_CHAT_2,
+                self.I_STORY_CHARACTER_SHOWCASE,
+        ):
             if self._click_story_entry(target):
                 self._reset_story_idle()
                 return
@@ -195,10 +205,45 @@ class ScriptTask(GeneralBattle, GameUi, AutoStoryAssets):
             return BattleAction.CONTINUE
         if self.appear_then_click(self.I_CONFIRM_CLOSE_DIFF_SOUL, interval=0.4):
             return BattleAction.CONTINUE
-        self.appear_then_click(self.I_PREPARE_HIGHLIGHT, interval=0.4)
+        if self.appear_then_click(self.I_PREPARE_HIGHLIGHT, interval=0.4):
+            self._arm_story_auto_mode_check(context)
         return BattleAction.CONTINUE
 
+    def _arm_story_auto_mode_check(self, context) -> None:
+        """从点击准备开始计时，避免战斗页识别失败时漏掉自动切换。"""
+        if not hasattr(context, 'story_auto_mode_check_at'):
+            context.story_auto_mode_check_at = time.monotonic() + STORY_BATTLE_AUTO_CHECK_DELAY
+            context.story_auto_mode_checked = False
+
+    def _check_story_auto_mode(self, context) -> None:
+        """开始战斗约五秒后，等待并恢复手动战斗状态。"""
+        self._arm_story_auto_mode_check(context)
+        if (context.story_auto_mode_checked
+                or time.monotonic() < context.story_auto_mode_check_at):
+            return
+
+        hand_marker = getattr(self, 'O_BATTLE_HAND', None)
+        auto_marker = getattr(self, 'O_BATTLE_AUTO', None)
+        if hand_marker is None or auto_marker is None:
+            context.story_auto_mode_checked = True
+            return
+        if self.appear(auto_marker):
+            context.story_auto_mode_checked = True
+            logger.info('Story battle early inspection: auto mode is already enabled')
+            return
+        if self.appear(hand_marker):
+            context.story_auto_mode_checked = True
+            logger.info('Story battle early inspection: recover auto mode')
+            self._inspection_recover_auto_mode(context)
+
+    def _handle_in_battle(self, context, config) -> BattleAction:
+        """战斗中保留早期自动状态检查及通用战斗处理。"""
+        self._check_story_auto_mode(context)
+        return super()._handle_in_battle(context, config)
+
     def _handle_missing_battle_page(self, context, config, exit_matcher) -> BattleAction:
+        # 兼容剧情战斗页因皮肤或加载帧而未被通用模板识别的情况。
+        self._check_story_auto_mode(context)
         # 战斗前的确认弹窗可能遮住准备页识别标志。
         if self.appear_then_click(self.I_CONFIRM, interval=0.4):
             return BattleAction.CONTINUE
@@ -209,3 +254,13 @@ class ScriptTask(GeneralBattle, GameUi, AutoStoryAssets):
             exit_matcher if context.last_page in (page_battle_result, page_reward) else None
         )
         return super()._handle_missing_battle_page(context, config, settlement_exit_matcher)
+
+
+if __name__ == '__main__':
+    from module.config.config import Config
+    from module.device.device import Device
+
+    config = Config('蓝02')
+    device = Device(config)
+    task = ScriptTask(config, device)
+    task.run()
