@@ -216,6 +216,12 @@ class LoginService(
             return True
         except (GameTooManyClickError, GameStuckError) as e:
             logger.warning(e)
+            # 桌面 Restart 有自己的「关闭旧实例 -> 拉起新实例 -> 再次登录」重建循环。
+            # 这里若像模拟器一样只做一次 stop/start，启动后的新客户端不会再进入
+            # _app_handle_login，随即落到下面的 Login failed，造成“重启后卡登录页”。
+            # 将原始异常交回 Restart，由它完成整轮重建与登录；非桌面保持旧行为。
+            if self.device.is_desktop:
+                raise
             self.device.app_stop()
             self.device.app_start()
 

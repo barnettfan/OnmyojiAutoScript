@@ -224,6 +224,40 @@ class DesktopChecks(unittest.TestCase):
         task._desktop_start_and_login.assert_called_once()
         task._desktop_restart_and_login.assert_not_called()
 
+    def test_desktop_login_failure_bubbles_to_restart_rebuild_loop(self):
+        """桌面登录失败不能在 LoginService 内部只重拉一次而不继续登录。"""
+        from module.exception import GameTooManyClickError
+        from tasks.Restart.script_task import ScriptTask
+
+        task = object.__new__(ScriptTask)
+        task.device = Mock(is_desktop=True)
+        task.device.desktop_stop_client.return_value = True
+        failed_login = Mock()
+        failed_login.app_handle_login.side_effect = GameTooManyClickError('login page did not change')
+        successful_login = Mock()
+
+        with patch('tasks.Restart.script_task.LoginService',
+                   side_effect=[failed_login, successful_login]):
+            task._desktop_start_and_login()
+
+        self.assertEqual(task.device.app_start.call_count, 2)
+        task.device.desktop_stop_client.assert_called_once_with()
+        successful_login.app_handle_login.assert_called_once_with()
+
+    def test_desktop_login_service_does_not_restart_without_relogging(self):
+        from module.exception import GameTooManyClickError
+        from tasks.Component.Login.service import LoginService
+
+        login = object.__new__(LoginService)
+        login.device = Mock(is_desktop=True)
+        login._app_handle_login = Mock(side_effect=GameTooManyClickError('login page did not change'))
+
+        with self.assertRaises(GameTooManyClickError):
+            login.app_handle_login()
+
+        login.device.app_stop.assert_not_called()
+        login.device.app_start.assert_not_called()
+
     def test_emulator_background_recovery_keeps_existing_behavior(self):
         from tasks.Restart.script_task import ScriptTask
         task = object.__new__(ScriptTask)
