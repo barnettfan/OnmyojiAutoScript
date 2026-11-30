@@ -53,6 +53,8 @@ class DailyTriflesConfig(BaseModel):
     courtyard_affairs: bool = Field(default=True)
     # 收取邮件
     pickup_email: bool = Field(default=True)
+    # 自由领取成就
+    achievement_receive: bool = Field(default=False)
     one_summon: bool = Field(title='One Summon', default=False)
     # 召唤类型
     summon_type: SummonType = Field(default=SummonType.default, description='召唤类型')
