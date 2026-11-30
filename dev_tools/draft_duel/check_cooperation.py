@@ -125,13 +125,14 @@ class DraftCooperationTests(unittest.TestCase):
         self.assertIsNone(b._captain_selection(1, mate))
         picked = a._captain_selection(1, own)
         self.assertIn(picked.name, own)
-        from tasks.DraftDuel.strategy.runtime_policy import choose_pick
-        self.assertEqual(picked.name, choose_pick(a, own, team=[]).name)
-        self.assertEqual(a._draft_pick_decision['member_pick'], choose_pick(a, mate, team=[]).name)
+        from tasks.DraftDuel.strategy.runtime_policy import choose_joint_pick
+        expected_own, expected_mate = choose_joint_pick(a, own, mate, own=(), mate=())
+        self.assertEqual(picked.name, expected_own.name)
+        self.assertEqual(a._draft_pick_decision['member_pick'], expected_mate.name)
         # 队长已经确认选择后，队员仍可接收先前下发的本轮指令。
         a.draft_selected.append(picked.name)
         a._sync_draft_state(allow_partial=True)
-        with patch('tasks.DraftDuel.strategy.runtime_policy.choose_pick', side_effect=AssertionError('member scored')):
+        with patch('tasks.DraftDuel.strategy.runtime_policy.choose_joint_pick', side_effect=AssertionError('member scored')):
             result = b._captain_selection(1, mate)
         self.assertIn(result.name, mate)
         self.assertEqual(result.name, a._draft_pick_decision['member_pick'])
