@@ -172,6 +172,8 @@ class ScriptTask(WQExplore, SecretScriptTask, WantedQuestsAssets):
                 break
             if self.appear_then_click(self.I_WQ_SEAL, interval=1):
                 continue
+            if self.appear_then_click(self.I_WQ_SEAL_2, interval=1):
+                continue
             if self.appear_then_click(self.I_WQ_DONE, interval=1):
                 continue
             if self.appear_then_click(self.I_TRACE_ENABLE, interval=1):
@@ -209,6 +211,8 @@ class ScriptTask(WQExplore, SecretScriptTask, WantedQuestsAssets):
             if self.appear(self.I_TRACE_ENABLE) or self.appear(self.I_TRACE_DISABLE):
                 break
             if self.appear_then_click(self.I_WQ_SEAL, interval=1):
+                continue
+            if self.appear_then_click(self.I_WQ_SEAL_2, interval=1):
                 continue
             if self.appear_then_click(self.I_WQ_DONE, interval=1):
                 continue

@@ -1,0 +1,12 @@
+[
+  {
+    "itemName": "new_achievement_receive",
+    "imageName": "dt_new_achievement_receive.png",
+    "roiFront": "1046,395,100,100",
+    "roiBack": "1026,375,160,160",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "成就奖励达摩图标"
+  }
+]

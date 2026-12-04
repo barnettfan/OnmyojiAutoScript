@@ -131,7 +131,7 @@ class DraftDuelCooperationMixin:
     def _captain_selection(self, number, names, template_keys=None):
         """队员上报候选；决策绑定双方已选前缀和候选，拒绝旧轮指令。"""
         from tasks.DraftDuel.strategy import Pick
-        from tasks.DraftDuel.strategy.runtime_policy import choose_pick
+        from tasks.DraftDuel.strategy.runtime_policy import choose_joint_pick
         self._draft_offer = dict(number=number, names=list(names), picks=list(self.draft_selected))
         if template_keys:
             self._draft_offer['template_keys'] = {name: key for name, key in template_keys.items() if name and key}
@@ -152,10 +152,12 @@ class DraftDuelCooperationMixin:
             else:
                 own_keys = self._draft_offer.get('template_keys')
                 peer_keys = other.get('template_keys')
-                own_pick = choose_pick(self, [n for n in names if n], team=self.draft_selected,
-                                      **({'template_keys': own_keys} if own_keys else {}))
-                peer_pick = choose_pick(self, [n for n in other['names'] if n], team=other['picks'],
-                                       **({'template_keys': peer_keys} if isinstance(peer_keys, dict) else {}))
+                own_pick, peer_pick = choose_joint_pick(
+                    self, [n for n in names if n], [n for n in other['names'] if n],
+                    own=self.draft_selected, mate=other['picks'],
+                    **({'own_template_keys': own_keys} if own_keys else {}),
+                    **({'mate_template_keys': peer_keys} if isinstance(peer_keys, dict) else {}),
+                )
                 a, b = own_pick.name, peer_pick.name
                 score = own_pick.score + peer_pick.score
                 decision = dict(captain_offer=self._draft_offer, member_offer=other,

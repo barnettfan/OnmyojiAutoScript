@@ -10,6 +10,16 @@
     "description": "封印"
   },
   {
+    "itemName": "wq_seal_2",
+    "imageName": "wq_wq_swal_2.png",
+    "roiFront": "70,269,20,29",
+    "roiBack": "27,93,693,488",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "封印备用模板（庭院皮肤10）"
+  },
+  {
     "itemName": "wq_done",
     "imageName": "wq_wq_done.png",
     "roiFront": "248,183,37,39",

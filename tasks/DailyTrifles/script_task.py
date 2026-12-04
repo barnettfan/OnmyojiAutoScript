@@ -13,7 +13,7 @@ from tasks.Component.config_base import Time
 from tasks.GameUi.task_pages import page_store_gift_room, page_friends_luck, page_guild_wish
 
 from tasks.GameUi.game_ui import GameUi
-from tasks.GameUi.page import page_main, page_summon, page_guild, page_mall, page_mall_recommend, page_friends, page_courtyard_affairs
+from tasks.GameUi.page import page_main, page_summon, page_guild, page_mall, page_mall_recommend, page_friends, page_courtyard_affairs, page_daily
 from tasks.DailyTrifles.config import DailyTriflesConfig
 from tasks.DailyTrifles.assets import DailyTriflesAssets
 from tasks.Component.Summon.summon import Summon
@@ -37,6 +37,7 @@ class ScriptTask(GameUi, Summon, DailyTriflesAssets):
             self.run_courtyard_affairs()
         if con.pickup_email:
             self.run_pickup_email()
+        self.run_achievement_receive()
         if self.config.daily_trifles.guild_donate.enable:
             self.run_guild_donate()
         # 吉闻
@@ -491,6 +492,22 @@ class ScriptTask(GameUi, Summon, DailyTriflesAssets):
                 continue
         self.finish_task_navigation()
         self.config.daily_trifles.done_record.pickup_email_dt = datetime.now()
+
+    def run_achievement_receive(self):
+        """自由领取成就奖励"""
+        if not self.config.daily_trifles.trifles_config.achievement_receive:
+            return
+        logger.hr('achievement receive', 2)
+        self.goto_page(page_daily)
+        self.click(self.C_ACHIEVEMENT_RECEIVE)
+        while True:
+            self.screenshot()
+            if not self.appear(self.I_NEW_ACHIEVEMENT_RECEIVE, threshold=0.8):
+                logger.info('No achievement reward left')
+                break
+            logger.info('Receive achievement reward')
+            self.ui_get_reward(self.I_NEW_ACHIEVEMENT_RECEIVE)
+        self.finish_task_navigation()
 
     def plan_next_dt(self):
         # 定时领体力（每天 12-14、20-22 时内各有 20 体力）

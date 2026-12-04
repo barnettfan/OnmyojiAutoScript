@@ -101,6 +101,8 @@ class WantedQuestsAssets:
 	# Image Rule Assets
 	# 封印 
 	I_WQ_SEAL = RuleImage(roi_front=(174,184,20,29), roi_back=(27,93,693,488), threshold=0.8, method="Template matching", profile="High", file="./tasks/WantedQuests/wq/wq_wq_seal.png")
+	# 封印备用模板（庭院皮肤10）
+	I_WQ_SEAL_2 = RuleImage(roi_front=(70,269,20,29), roi_back=(27,93,693,488), threshold=0.8, method="Template matching", profile="High", file="./tasks/WantedQuests/wq/wq_wq_swal_2.png")
 	# 勾号 
 	I_WQ_DONE = RuleImage(roi_front=(248,183,37,39), roi_back=(25,147,652,461), threshold=0.8, method="Template matching", profile="High", file="./tasks/WantedQuests/wq/wq_wq_done.png")
 	# 一键追踪 

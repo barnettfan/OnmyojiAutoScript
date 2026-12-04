@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping
 
+from tasks.DraftDuel.strategy import shared_policy_0816 as shared_policy
 
 try:
     from tasks.DraftDuel.strategy import battle_stats
@@ -46,7 +47,9 @@ USER_TIERS = {'莹草': '特等', '云间不见岳': '特等',
               # 六番阵容里各出现 4 套的常驻火机/辅助（百科无样本, 按实战略高定档）
               '思金神': '特等', '神无月': '特等',
               '鬼童丸': '特等', '茨木童子': '特等'}
-SUMMON_SLOT_USERS = frozenset({'猫川', '千姬', '雪御前', '跳跳妹妹', '惠比寿'})
+# `shared_policy` is the authoritative 0.0.816 source.  Keep the local name
+# for compatibility with callers that import this constant.
+SUMMON_SLOT_USERS = shared_policy.SUMMON_SLOT_USERS
 USER_ROLES = {
     '梦山白藏主': {'support'},
     '灼华桃花妖': {'sustain'},
@@ -128,8 +131,7 @@ FORMULA_ROLES = {'fire': 2, 'damage': 2, 'protect': 1, 'flex': 1}
 # 用户口径(2026-10-30): 队伍里至少要 2 个打火, 一手输出一手火不够用。
 FIRE_TARGET = 2
 # 真正能回火的打火机（用户口径 2026-10-30: 薰也是真火, 能自解控+帮队友驱散还打火）
-CORE_FIRE = frozenset({'座敷童子', '辉夜姬', '因幡辉夜姬', '追月神', '流光追月神',
-                       '千姬', '鲸汐千姬', '天井下', '薰'})
+CORE_FIRE = shared_policy.FIRE_PROVIDERS
 # 次等打火(有一定回火, 够用但必须配一个真火; 用户口径: sp座敷也算这一档)
 SECONDARY_FIRE = frozenset({'鬼金羊', '青行灯', '初音未来', '晨辉惠比寿', '福悦座敷童子'})
 # 用户口径(2026-10-30): 这几张不靠鬼火也有强度, 组不到火时凑成"无火队"反而能打
@@ -345,13 +347,14 @@ def normalize_name(name: str, catalog: Mapping[str, Entry] = CATALOG) -> str | N
 
 
 def role_tags(entry: Entry, *, defense: int | None = None) -> set[str]:
+    shared_tags = shared_policy.role_tags(entry.name)
     if entry.name in USER_ROLES:
-        return set(USER_ROLES[entry.name])
+        return shared_tags | set(USER_ROLES[entry.name])
     if entry.name == '云外镜':
         # 白镜侧重驱散与拉条；防御面板不明时按黑镜保守估值。
-        return {'support', 'tempo'} if defense is not None and defense >= 900 else {'damage'}
+        return shared_tags | ({'support', 'tempo'} if defense is not None and defense >= 900 else {'damage'})
     role = entry.role
-    tags = set()
+    tags = set(shared_tags)
     if '火机' in role or '鬼火' in role:
         tags.add('fire')
     if any(word in role for word in ('奶', '治疗', '复活')):
@@ -416,7 +419,12 @@ def encyclopedia_points(name: str, *, team: Iterable[str] = (),
 
 def tier_points(entry: Entry, team: Iterable[str] = (), *, speed: int | None = None,
                 defense: int | None = None) -> int:
-    """条件未满足时取保守等级；未知等级不凭稀有度加分。"""
+    """0.0.816 分享包分档优先；未收录的新卡才回退到旧图鉴。"""
+    shared = shared_policy.card(entry.name)
+    if shared is not None:
+        # The spread preserves the order within every tier through the model
+        # score, rather than flattening all T0 cards to the same old value.
+        return round(35 + 30 * shared.score)
     if entry.name in USER_TIERS:
         return TIER_POINTS[USER_TIERS[entry.name]]
     if entry.name == '梦山白藏主':
@@ -464,7 +472,10 @@ def tier_points(entry: Entry, team: Iterable[str] = (), *, speed: int | None = N
 
 def strength_points(entry: Entry, team: Iterable[str] = (), *, speed: int | None = None,
                     defense: int | None = None) -> float:
-    """新表独立强度分；用户指定评级及条件形态保持优先。"""
+    """0.0.816 分享包分数优先，旧资料只作未覆盖卡的回退。"""
+    shared = shared_policy.card(entry.name)
+    if shared is not None:
+        return 35.0 + 30.0 * shared.score
     old = tier_points(entry, team, speed=speed, defense=defense)
     if entry.name in USER_TIERS or entry.name in USER_RATINGS or entry.name in (
             '云外镜', '茨木童子'):
@@ -584,11 +595,7 @@ def role_diversity_score(counts: Mapping[str, int]) -> float:
 
 def composition_counts(names: Iterable[str], catalog: Mapping[str, Entry] = CATALOG,
                        defenses: Mapping[str, int] | None = None) -> dict[str, int]:
-    """按用户公式统计编排位：2 打火 + 2 输出 + 1 治疗/盾 + 1 控制或拉条。
-
-    输出按角色标签计, 不看胜率(胜率低的输出只降评分, 不能让公式永远凑不齐);
-    强力增伤算"万能辅助位", 同时顶治疗/盾位和控制/拉条位(protect/flex 各 +1)。
-    """
+    """统计 0.0.816 分享包的闭环维度及旧图鉴补充标签。"""
     names = list(names)
     defens = defenses or {}
     tags = [role_tags(catalog[name], defense=defens.get(name)) for name in names]
@@ -606,9 +613,17 @@ def composition_counts(names: Iterable[str], catalog: Mapping[str, Entry] = CATA
     heal_only = sum(bool({'sustain', 'shield'} & tag)
                     and not ({'control', 'tempo', 'support', 'damage'} & tag)
                     for tag in tags)
-    return {**{role: raw_counts[role] for role in ROLE_LABELS}, 'weak_damage': weak_damage,
-            'protect': protect, 'flex': flex + amplify,
-            'amplify': amplify, 'heal_only': heal_only}
+    shared_counts = shared_policy.composition_counts(names)
+    # The imported 0.0.816 groups are exhaustive for its release, so they
+    # override older text-derived fire/protection/tempo labels.  Damage has no
+    # equivalent structured list in the share package and stays catalogue-led.
+    return {**{role: raw_counts[role] for role in ROLE_LABELS},
+            'fire': shared_counts['fire'], 'sustain': shared_counts['protection'],
+            'tempo': shared_counts['tempo'], 'weak_damage': weak_damage,
+            'protect': shared_counts['protection'], 'flex': shared_counts['tempo'],
+            'amplify': amplify, 'heal_only': heal_only,
+            'pure_fire': shared_counts['pure_fire'], 'summon': shared_counts['summon'],
+            'realm': shared_counts['realm'], 'fire_realm': shared_counts['fire_realm']}
 
 
 def team_score(names: Iterable[str], catalog: Mapping[str, Entry] = CATALOG,
@@ -623,77 +638,56 @@ def team_score(names: Iterable[str], catalog: Mapping[str, Entry] = CATALOG,
     speeds = speeds or {}
     defenses = defenses or {}
     tags = [role_tags(catalog[name], defense=defenses.get(name)) for name in team]
-    score = sum(strength_points(catalog[name], team, speed=speeds.get(name),
-                            defense=defenses.get(name))
-                # 百科胜率是大样本实战信号, 权重放大到 3 倍, 压过直觉/推荐名单
-                + 3 * encyclopedia_points(name, team=team, defense=defenses.get(name))
-                + ((STRENGTH_SCORES[name]['combo'] - 75) * 0.18
-                   if name in STRENGTH_SCORES
-                   and isinstance(STRENGTH_SCORES[name]['combo'], (int, float))
-                   else 0)
-                for name in team)
+
+    def card_points(name: str) -> float:
+        shared = shared_policy.base_score(name)
+        if shared is not None:
+            # This is intentionally the largest individual-card signal.  It
+            # makes the supplied 0.0.816 rank table override stale catalogue
+            # tiers, manual ratings, and the previous local score table.
+            return 60.0 * shared
+        return (strength_points(catalog[name], team, speed=speeds.get(name),
+                                defense=defenses.get(name))
+                + encyclopedia_points(name, team=team, defense=defenses.get(name)))
+
+    score = sum(card_points(name) for name in team)
     for role, value in ROLE_POINTS.items():
         count = sum(role in item for item in tags)
         if count:
             score += value
             if role == 'damage' and count >= 2:
                 score += 4
-    # 编排公式（用户口径）：2 打火 + 2 输出 + 1 治疗/盾 + 1 控制或拉条,
-    # 强力增伤可以顶掉后两个辅助位；无火/无输出重罚, 超编递减。
+    # 分享包的黄金骨架：六人 1--2 火、2--3 输出、1--2 保护、1--2 节奏。
+    # Three-person单人阵容按缩小后的 1 火、1 输出来评价。
     counts = composition_counts(team, catalog, defenses)
     fire_count = counts['fire']
     damage_count = counts['damage']
-    score += 18 * min(fire_count, 2) - 16 * max(0, fire_count - 2)
+    fire_target = 1 if len(team) <= 3 else 2
+    damage_target = 1 if len(team) <= 3 else 2
+    score += 18 * min(fire_count, fire_target)
     if fire_count == 0 and len(team) >= 2:
-        score -= 26
-    # 用户口径(2026-10-30): 无火队若由这几张(不靠鬼火也有输出/续航)组成, 抵消无火重罚
-    no_fire_core = len(NO_FIRE_CORE.intersection(team))
-    if fire_count == 0 and no_fire_core >= 2:
-        score += 9.0 * min(no_fire_core, 4)
-    score += 10 * min(damage_count, 2) + (14 if damage_count >= 2 else 0)
-    score -= 8 * max(0, damage_count - 2)
+        score -= 38
+    score += 12 * min(damage_count, damage_target)
+    if damage_count >= damage_target:
+        score += 12
+    score -= 8 * max(0, damage_count - 3)
     if damage_count == 0 and len(team) >= 2:
-        score -= 22
+        score -= 34
     score -= 6 * counts['weak_damage']
     if counts['protect']:
+        score += 12
+    elif len(team) >= 4:
+        score -= 18
+    if counts['protect'] >= 4:
+        score -= 16 * (counts['protect'] - 3)
+    if counts['tempo']:
         score += 10
     elif len(team) >= 4:
         score -= 14
-    # 用户口径(2026-10-30): 椒图+莹草 两个保护位已满, 其他人再带保护要扣分
-    if {'椒图', '莹草'} <= set(team) and counts['protect'] > 2:
-        score -= 18 * (counts['protect'] - 2)
-    if counts['flex']:
-        score += 8
-    elif len(team) >= 4:
-        score -= 12
-    score -= 20 * max(0, len(SUMMON_SLOT_USERS.intersection(team)) - 1)
-    # 表中明确写出的正向搭配。仅命中实际同队名称才加分。
-    pairs = (
-        ({'初音未来', '鲸汐千姬'}, 9),
-        ({'桃花妖', '季'}, 8),
-        ({'桃花妖', '云外镜'}, 8),
-        ({'桃花妖', '镜音铃连'}, 8),
-        ({'稻荷神御馔津', '纺愿缘结神'}, 8),
-        ({'犬神', '季'}, 8),
-        # 用户口径(2026-10-30): 夏目猫老师 和 猫川 同队互相加分
-        ({'夏目猫老师', '猫川'}, 14),
-    )
-    pair_scores = {frozenset(pair): points for pair, points in pairs}
-    for pair, points in COMBINATION_PAIRS:
-        pair_scores[frozenset(pair)] = points
-    # 用户钦定的强组合（SP追月神+季+三尾狐/小樱、平将门+SP不见岳、SP缘结神+食发鬼、
-    # 卑弥呼+X、鬼吞+禅镜等）：能六番的阵容按强力处理。
-    for combo, points in USER_COMBOS:
-        pair_scores[combo] = points
-    score += sum(points for pair, points in pair_scores.items() if pair <= set(team))
-    # 六番胜白名单：与实战六番阵容重合 3 人起加分（只算重合最多的那套）
-    overlap = max((len(lineup & set(team)) for lineup in SIX_WIN_LINEUPS), default=0)
-    score += SIX_WIN_OVERLAP_POINTS.get(overlap, 0)
-    # 常驻强卡（在多套六番阵容里反复出现）做小幅加权, 只当同分时的倾向
-    score += sum(1.5 * min(2, SIX_WIN_FREQUENCY[name] - 1)
-                 for name in team if SIX_WIN_FREQUENCY.get(name, 0) > 1)
-    if {'帝释天', '纺愿缘结神'} <= set(team):
-        score -= 8  # 组合表提示两名单拉重复。
+    if shared_policy.hard_conflict(team):
+        score -= 500
+    score += shared_policy.composition_score(team)
+    score += shared_policy.pair_score(team)
     return float(score)
 
 
@@ -721,9 +715,116 @@ def _premium_dps(name: str, catalog: Mapping[str, Entry] = CATALOG) -> bool:
     return entry.tier == '特等' and isinstance(strength, (int, float)) and strength >= 35
 
 
+def _shared_pick(offers: Iterable[str], team: Iterable[str] = (), *,
+                 speeds: Mapping[str, int] | None = None,
+                 defenses: Mapping[str, int] | None = None,
+                 template_souls: Mapping[str, str] | None = None,
+                 catalog: Mapping[str, Entry] = CATALOG) -> Pick:
+    """Pick one card using the supplied 0.0.816 policy as the primary score."""
+    current = tuple(team)
+    candidates = sorted({name for raw in offers
+                         if (name := normalize_name(raw, catalog)) and name not in current})
+    if not candidates:
+        raise ValueError('没有可识别且未入队的候选式神')
+    legal = [name for name in candidates if not shared_policy.hard_conflict((*current, name))]
+    if legal:
+        candidates = legal
+    baseline = team_score(current, catalog, speeds, defenses)
+    counts = composition_counts(current, catalog, defenses)
+    existing_roles = set().union(*(role_tags(catalog[name], defense=(defenses or {}).get(name))
+                                   for name in current)) if current else set()
+    ranked = []
+    for name in candidates:
+        card = catalog[name]
+        roles = role_tags(card, defense=(defenses or {}).get(name))
+        gain = team_score((*current, name), catalog, speeds, defenses) - baseline
+        # R1--R2: the policy's absolute model score is already the deciding
+        # signal.  R3 onward, explicitly reward missing pieces of the closure.
+        closure = []
+        if len(current) >= 2:
+            if counts['fire'] == 0 and 'fire' in roles:
+                gain += 18
+                closure.append('补供火')
+            if counts['damage'] < 2 and 'damage' in roles:
+                gain += 10
+                closure.append('补输出核')
+            if counts['protect'] == 0 and ({'sustain', 'shield'} & roles):
+                gain += 9
+                closure.append('补保护')
+            if counts['tempo'] == 0 and 'tempo' in roles:
+                gain += 7
+                closure.append('补节奏')
+        template_gain = shared_policy.template_score(name, (template_souls or {}).get(name))
+        gain += template_gain
+        policy = shared_policy.card(name)
+        reasons = [f'0.0.816 分享包：{policy.tier}，模型分 {policy.score:+.3f}'] if policy else []
+        wanted_soul = shared_policy.preferred_soul(name)
+        actual_soul = (template_souls or {}).get(name)
+        if wanted_soul and actual_soul:
+            reasons.append(f'模板御魂：{actual_soul}（最优 {wanted_soul}，{template_gain:+.0f}）')
+        if closure:
+            reasons.append('功能闭环：' + '、'.join(closure))
+        new_roles = roles - existing_roles
+        if new_roles:
+            labels = {'fire': '供火', 'sustain': '保护', 'shield': '护盾', 'control': '控制',
+                      'damage': '输出', 'tempo': '拉推条', 'support': '辅助'}
+            reasons.append('新增职责：' + '、'.join(labels[role] for role in sorted(new_roles)))
+        ranked.append((gain, shared_policy.base_score(name) or -999, name, tuple(reasons)))
+    gain, _, name, reasons = max(ranked, key=lambda item: (item[0], item[1], item[2]))
+    return Pick(name, gain, reasons, suggested_souls(catalog[name]))
+
+
+def choose_joint_pick(own_offers: Iterable[str], mate_offers: Iterable[str], *,
+                      own: Iterable[str] = (), mate: Iterable[str] = (),
+                      own_template_souls: Mapping[str, str] | None = None,
+                      mate_template_souls: Mapping[str, str] | None = None,
+                      catalog: Mapping[str, Entry] = CATALOG) -> tuple[Pick, Pick]:
+    """Select both concurrent offers against the actual shared six-person pool.
+
+    The old path ranked the captain and member offers independently.  That
+    could take a second summon/realm card or leave both cards on the same side
+    of the eventual 3+3.  Evaluate every offer pair as one state instead.
+    """
+    own, mate = tuple(own), tuple(mate)
+    own_candidates = sorted({name for raw in own_offers
+                             if (name := normalize_name(raw, catalog)) and name not in own})
+    mate_candidates = sorted({name for raw in mate_offers
+                              if (name := normalize_name(raw, catalog)) and name not in mate})
+    if not own_candidates or not mate_candidates:
+        raise ValueError('协同候选中没有可识别式神')
+    baseline = team_score((*own, *mate), catalog)
+    ranked = []
+    for left in own_candidates:
+        for right in mate_candidates:
+            if left == right:
+                continue
+            combined = (*own, *mate, left, right)
+            if shared_policy.hard_conflict(combined):
+                continue
+            template_gain = (shared_policy.template_score(left, (own_template_souls or {}).get(left))
+                             + shared_policy.template_score(right, (mate_template_souls or {}).get(right)))
+            score = team_score(combined, catalog) + template_gain
+            ranked.append((score, left, right, template_gain))
+    if not ranked:
+        # A malformed pre-existing pool should not make selection impossible;
+        # retain the best source scores and let the final lineup planner report
+        # the invalid locked state explicitly.
+        return (_shared_pick(own_candidates, own, template_souls=own_template_souls, catalog=catalog),
+                _shared_pick(mate_candidates, mate, template_souls=mate_template_souls, catalog=catalog))
+    score, left, right, template_gain = max(
+        ranked, key=lambda row: (row[0], shared_policy.base_score(row[1]) or -999,
+                                 shared_policy.base_score(row[2]) or -999, row[1], row[2]))
+    reason = (f'0.0.816 联合评估：共享池分 {score - baseline:+.1f}',)
+    if template_gain:
+        reason += (f'模板御魂合计 {template_gain:+.0f}',)
+    return (Pick(left, score - baseline, reason, suggested_souls(catalog[left])),
+            Pick(right, score - baseline, reason, suggested_souls(catalog[right])))
+
+
 def choose_pick(offers: Iterable[str], team: Iterable[str] = (), *,
                 team_size: int = 5, speeds: Mapping[str, int] | None = None,
                 defenses: Mapping[str, int] | None = None,
+                template_souls: Mapping[str, str] | None = None,
                 catalog: Mapping[str, Entry] = CATALOG) -> Pick:
     """在当前候选中选一个；候选识别不完整时由界面层重试 OCR。"""
     current = tuple(team)
@@ -733,6 +834,9 @@ def choose_pick(offers: Iterable[str], team: Iterable[str] = (), *,
     candidates = sorted({name for name in resolved if name and name not in current})
     if not candidates:
         raise ValueError('没有可识别且未入队的候选式神')
+    if any(shared_policy.card(name) is not None for name in (*current, *candidates)):
+        return _shared_pick(candidates, current, speeds=speeds, defenses=defenses,
+                            template_souls=template_souls, catalog=catalog)
     existing_tags = [role_tags(catalog[name], defense=(defenses or {}).get(name))
                      for name in current]
     formula_hint = None
@@ -926,8 +1030,9 @@ def plan_lineup(available: Iterable[str], *, team_size: int = 5,
         raise ValueError('队伍人数配置无效')
     if len(required) != len(set(required)) or any(name not in catalog for name in required):
         raise ValueError('已选阵容含重复或未知式神')
-    if len(SUMMON_SLOT_USERS.intersection(required)) > 1:
-        raise ValueError('已选阵容占用多个我方召唤位')
+    conflict = shared_policy.hard_conflict(required)
+    if conflict:
+        raise ValueError(f'已选阵容存在{conflict}')
     if max_fire is not None and (max_fire < 0 or
             sum(is_fire_supplier(name, catalog) for name in required) > max_fire):
         raise ValueError('已上阵打火式神数量超过限制')
@@ -944,7 +1049,7 @@ def plan_lineup(available: Iterable[str], *, team_size: int = 5,
             for name in candidates:
                 if name not in state:
                     lineup = (*state, name)
-                    if len(SUMMON_SLOT_USERS.intersection(lineup)) > 1:
+                    if shared_policy.hard_conflict(lineup):
                         continue
                     if max_fire is not None and sum(
                             is_fire_supplier(item, catalog) for item in lineup) > max_fire:
@@ -955,9 +1060,9 @@ def plan_lineup(available: Iterable[str], *, team_size: int = 5,
             raise ValueError('召唤位或打火数量限制后候选不足以组成阵容')
         states = sorted(next_states.values(),
                         key=lambda lineup: (team_score(lineup, catalog, speeds, defenses) +
-                                            (sum(field_weights.get(item, 0.0) for item in lineup) if field_weights is not None
-                                             else sum(battle_stats.field_bonus(item, field_table)
-                                                      for item in lineup) if battle_stats else 0.0),
+                                            (.1 * sum(field_weights.get(item, 0.0) for item in lineup) if field_weights is not None
+                                             else .1 * sum(battle_stats.field_bonus(item, field_table)
+                                                             for item in lineup) if battle_stats else 0.0),
                                             lineup),
                         reverse=True)[:128]
     return states[0]
@@ -965,7 +1070,8 @@ def plan_lineup(available: Iterable[str], *, team_size: int = 5,
 
 def minimum_role_coverage(counts: Mapping[str, int]) -> int:
     """Count fulfilled quota slots; surplus in one role cannot replace another."""
-    return min(counts['fire'], 2) + min(counts['protect'], 1) + min(counts['damage'], 1)
+    return (min(counts['fire'], 2) + min(counts['protect'], 1)
+            + min(counts['damage'], 2) + min(counts['tempo'], 1))
 
 
 def plan_duel_lineup(own: Iterable[str], mate: Iterable[str], *, locked: Iterable[str] = (),
@@ -976,9 +1082,8 @@ def plan_duel_lineup(own: Iterable[str], mate: Iterable[str], *, locked: Iterabl
                      prioritize_minimum_roles: bool = False) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """协同对弈联合规划：两个号共 6 个位置按公式分配。
 
-    公式（用户口径）：2 打火 + 2 输出 + 1 治疗/盾 + 1 控制或拉条, 强力增伤可顶替后两个辅助位;
-    两边合计 6 人；火机可全在一侧（如 2+0），不必每边 1 个。
-    评分使用 team_score（不带速度/防御）及双方上阵式神的实战胜率加分。
+    0.0.816 分享包黄金骨架：1--2 供火、2--3 输出、1--2 保护、1--2 节奏；
+    两边合计 6 人，火机可以全在同一侧，但不得违反召唤位或双火幻境硬冲突。
     返回 (own_pick, mate_pick)，各 team_size 个。
     """
     from itertools import combinations
@@ -989,12 +1094,12 @@ def plan_duel_lineup(own: Iterable[str], mate: Iterable[str], *, locked: Iterabl
     if len(own_pool) < team_size or len(mate_pool) < team_size:
         raise ValueError('协同对弈任一账号备选不足')
     formulas = (
-        # 档1 严格：2 打火 + 至少 2 输出 + 1 治疗/盾 + 1 控制或拉条(强增伤算万能位)
-        lambda c: (c['fire'] >= 2 and c['damage'] >= 2 and
-                   c['protect'] >= 1 and c['flex'] >= 1),
-        # 档2：至少 1 火 + 至少 2 输出 + 1 保护
+        # 档1：完整黄金骨架；1 火是合格下限，2 火是峰值而非硬编码。
+        lambda c: (1 <= c['fire'] <= 2 and 2 <= c['damage'] <= 3 and
+                   1 <= c['protect'] <= 2 and 1 <= c['tempo'] <= 2),
+        # 档2：少一个节奏位时仍保持火、双核和保护底线。
         lambda c: c['fire'] >= 1 and c['damage'] >= 2 and c['protect'] >= 1,
-        # 档3：至少有火有输出（强组合常会多带输出/增伤, 这里不卡死数量）
+        # 档3：候选不足时至少保住供火和输出。
         lambda c: c['fire'] >= 1 and c['damage'] >= 1,
         # 档4 兜底
         lambda c: True,
@@ -1010,32 +1115,30 @@ def plan_duel_lineup(own: Iterable[str], mate: Iterable[str], *, locked: Iterabl
             for mate_pick in combinations(mate_pool, team_size):
                 if not set(mate_required).issubset(mate_pick):
                     continue
-                counts = composition_counts((*own_pick, *mate_pick), catalog)
+                combined = (*own_pick, *mate_pick)
+                if len(set(combined)) != len(combined) or shared_policy.hard_conflict(combined):
+                    continue
+                counts = composition_counts(combined, catalog)
                 if not formula(counts):
                     continue
                 try:
-                    score = team_score((*own_pick, *mate_pick), catalog)
+                    score = team_score(combined, catalog)
                 except Exception:
                     continue
                 if field_weights is not None:
-                    score += sum(field_weights.get(item, 0.0) for item in (*own_pick, *mate_pick))
+                    # Per-account battle history is a tie-breaker only; the
+                    # user supplied 0.0.816 policy remains the primary rank.
+                    score += .1 * sum(field_weights.get(item, 0.0) for item in combined)
                 elif battle_stats is not None:
-                    score += sum(battle_stats.field_bonus(item, field_table)
-                                 for item in (*own_pick, *mate_pick))
-                # 用户口径(2026-10-29): 奶已经够了就别再塞输出, 该补控制
-                # (例: 有 灼华桃花妖 当奶, 多出来的输出位应换成 百目鬼 这种控制)。
-                # 所以结构优先于纯分: 有控制/有保护 > 输出数不超过 2 > 综合分。
-                # 用户口径(2026-10-29 修正): 不是"缺奶/缺控制扣分", 而是
-                # "保护位(盾/奶)只要 1 个, 两个保护要扣分"; 另一个辅助位最好是
-                # 控制 / 增伤 / 行动条(拉条)。所以: 保护>1 重罚, 1保护+1功能位加分。
-                if counts['protect'] > 1:
-                    score -= 15.0 * (counts['protect'] - 1)
-                if counts['protect'] >= 1 and counts['flex'] >= 1:
-                    score += 6.0
-                if counts['damage'] > 2:
-                    score -= 12.0 * (counts['damage'] - 2)
-                if counts.get('heal_only', 0) >= 2:
-                    score -= 10.0 * (counts['heal_only'] - 1)
+                    score += .1 * sum(battle_stats.field_bonus(item, field_table)
+                                       for item in combined)
+                # Source data only penalises protection at four or more and
+                # permits a third output.  Do not retain the old 1-protect /
+                # 2-output caps, which contradicted the shared package.
+                if counts['damage'] > 3:
+                    score -= 14.0 * (counts['damage'] - 3)
+                if counts['protect'] >= 4:
+                    score -= 18.0 * (counts['protect'] - 3)
                 coverage = minimum_role_coverage(counts) if prioritize_minimum_roles else 0
                 if prioritize_minimum_roles:
                     score += 100 * role_diversity_score(counts)

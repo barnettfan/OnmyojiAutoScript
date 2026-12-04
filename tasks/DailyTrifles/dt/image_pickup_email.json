@@ -43,8 +43,8 @@
     "itemName": "harvest_mail_confirm",
     "imageName": "dt_harvest_mail_confirm.png",
     "profile": "High",
-    "roiFront": "687,543,168,64",
-    "roiBack": "687,543,168,64",
+    "roiFront": "675,544,178,62",
+    "roiBack": "675,544,178,62",
     "method": "Template matching",
     "threshold": 0.8,
     "description": "确认收取邮件"
