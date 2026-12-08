@@ -1,0 +1,9 @@
+The file yys_desktop_bridge_agent.dll in this directory is copied unchanged
+from the yys-analysis project:
+
+  https://gitee.com/luobojian980524/yys-analysis
+  revision: 11c06ba9091d35e3856d34c797d3e16fd2c67422
+
+It is used only to ask the already selected game process for player identity
+and five currency values.  AssetCache uses flag 0x04 and does not request the
+agent's inventory, hero, realm-card, or guild exports.

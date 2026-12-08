@@ -77,10 +77,11 @@ class DraftDuelRoundStateMixin:
                 self._finalize_round_stats(completed=True, reason='返回wait_fight_lobby')
                 self.draft_completed_rounds = getattr(self, 'draft_completed_rounds', 0) + 1
                 self._draft_round_had_battle = False
-                target = self.config.draft_duel.draft_duel_config.round_count
+                target = self.config.draft_duel.draft_duel_config.max_round_count
                 logger.info(f'DraftDuel completed big rounds: {self.draft_completed_rounds}/{target}')
                 if self.draft_completed_rounds >= target:
-                    self._leave_draft_team(f'已完成{self.draft_completed_rounds}大轮协斗')
+                    self._leave_draft_team(
+                        f'已完成{self.draft_completed_rounds}大轮协斗（达到上限{target}）')
                     return
             self._initialize_duel_state()
             self.draft_big_round = getattr(self, 'draft_big_round', 0) + 1

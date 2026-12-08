@@ -24,15 +24,24 @@ class DraftDuelConfig(ConfigBase):
         title='单次匹配等待时间', default=60, ge=1,
         description='draft_duel_match_wait_seconds_help',
     )
-    round_count: int = Field(
-        title='完成大轮数', default=1, ge=1,
-        description='draft_duel_round_count_help',
+    max_round_count: int = Field(
+        title='最大完成大轮数', default=10, ge=1,
+        description='draft_duel_max_round_count_help',
+    )
+    target_victory_count: int = Field(
+        title='几番胜后结束', default=4, ge=1, le=6,
+        description='draft_duel_target_victory_count_help',
     )
     @model_validator(mode='before')
     @classmethod
     def migrate_team_role(cls, value):
         if isinstance(value, dict):
             value = dict(value)
+            # Keep existing profiles working after “完成大轮数” was renamed.
+            # Newer explicit settings always win over the legacy field.
+            if 'round_count' in value:
+                value.setdefault('max_round_count', value['round_count'])
+                value.pop('round_count', None)
             if value.get('match_mode') == '组队':
                 value['match_mode'] = value.get('role', '队长')
             value.pop('role', None)

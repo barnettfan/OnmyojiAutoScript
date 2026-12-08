@@ -2,6 +2,7 @@
 # @author runhey
 # github https://github.com/runhey
 from tasks.AutoStory.config import AutoStory
+from tasks.AssetCache.config import AssetCache
 from tasks.CustomTask.config import CustomTask, ENTRY_PREFIX
 from tasks.GuguArtStudio.config import GuguArtStudio
 from tasks.GuildActivityMonitor.config import GuildActivityMonitor
@@ -155,6 +156,7 @@ class ConfigModel(ConfigBase):
     memory_scrolls: MemoryScrolls = Field(default_factory=MemoryScrolls)
     auto_story: AutoStory = Field(default_factory=AutoStory)
     custom_task: CustomTask = Field(default_factory=CustomTask)
+    asset_cache: AssetCache = Field(default_factory=AssetCache)
 
     # 这些是每周任务
     true_orochi: TrueOrochi = Field(default_factory=TrueOrochi)

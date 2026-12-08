@@ -5,6 +5,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
+from module.exception import TaskEnd
 from tasks.DraftDuel.script_task import ScriptTask
 from tasks.DraftDuel.strategy import battle_stats
 
@@ -19,7 +20,7 @@ class VictoryStatsChecks(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.owner = object.__new__(ScriptTask)
         self.owner.config = SimpleNamespace(config_name='MUMU', draft_duel=SimpleNamespace(
-            draft_duel_config=SimpleNamespace(match_mode='队长')))
+            draft_duel_config=SimpleNamespace(match_mode='队长', target_victory_count=4)))
         self.owner.draft_selected = ['莹草', '鬼童丸', '茨木童子', '椒图', '辉夜姬']
         self.owner.draft_fielded = ('莹草', '鬼童丸', '辉夜姬')
         self.owner.draft_small_game = 1
@@ -77,6 +78,13 @@ class VictoryStatsChecks(unittest.TestCase):
         self.owner._finalize_round_stats(completed=True)
         self.assertEqual(battle_stats.load()['rounds'][0]['final_victory_count'], 2)
         self.assertEqual(battle_stats.load()['battles'][0]['result'], 'unknown')
+
+    def test_target_victories_finish_the_task(self):
+        self.owner._leave_draft_team = Mock(side_effect=TaskEnd)
+        self.owner.draft_finished_small_games = 4
+        with self.assertRaises(TaskEnd):
+            self.read('4番胜', '4番胜')
+        self.owner._leave_draft_team.assert_called_once_with('已达成4番胜（目标4）')
 
     def test_record_id_and_concurrent_writes_preserve_all_samples(self):
         def write(i):

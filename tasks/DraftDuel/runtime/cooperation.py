@@ -10,7 +10,7 @@ from tasks.DraftDuel.strategy import battle_stats
 
 
 class DraftDuelCooperationMixin:
-    def _publish_draft_abort(self, reason):
+    def _publish_draft_abort(self, reason, *, success=False):
         settings = getattr(getattr(self, 'config', None), 'draft_duel', None)
         runtime = getattr(getattr(self, 'config', None), 'cooperation_runtime', None)
         session = getattr(self, '_draft_session', '')
@@ -25,6 +25,7 @@ class DraftDuelCooperationMixin:
                 'picks': list(getattr(self, 'draft_selected', ())),
                 'rounds': list(getattr(self, 'draft_deployment_rounds', ())),
                 'abort_reason': reason,
+                'abort_success': bool(success),
             })
         except Exception as exc:
             logger.warning(f'DraftDuel cannot publish round abort: {exc}')
@@ -71,7 +72,10 @@ class DraftDuelCooperationMixin:
             return False
         data = remote['payload']
         if data.get('abort_reason'):
-            self._leave_draft_team(f"协同方已结束本轮：{data['abort_reason']}", success=False)
+            self._leave_draft_team(
+                f"协同方已结束本轮：{data['abort_reason']}",
+                success=bool(data.get('abort_success')),
+            )
             return False
         self._draft_peer_offer = data.get('offer')
         self._draft_peer_decision = data.get('pick_decision')

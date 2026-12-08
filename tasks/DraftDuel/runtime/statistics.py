@@ -72,6 +72,9 @@ class DraftDuelStatisticsMixin:
                     self._pending_battle_stats = None
                     logger.info(f'DraftDuel recorded small-game result: {result}')
                 self._victory_observed_after = finished
+                target = self.config.draft_duel.draft_duel_config.target_victory_count
+                if value >= target:
+                    self._leave_draft_team(f'已达成{value}番胜（目标{target}）')
                 return
         self._victory_observed_after = finished
         logger.warning('DraftDuel victory_count unreadable; retain last valid value')

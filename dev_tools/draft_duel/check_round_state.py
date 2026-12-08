@@ -13,7 +13,7 @@ class RoundStateTests(unittest.TestCase):
     def owner(self):
         owner = object.__new__(ScriptTask)
         owner.appear = Mock(return_value=False)
-        owner.config = SimpleNamespace(draft_duel=DraftDuel(draft_duel_config={'round_count': 2}))
+        owner.config = SimpleNamespace(draft_duel=DraftDuel(draft_duel_config={'max_round_count': 2}))
         owner._initialize_duel_state()
         return owner
 
@@ -104,7 +104,7 @@ class RoundStateTests(unittest.TestCase):
                 owner._leave_draft_team = Mock(side_effect=TaskEnd)
                 with self.assertRaises(TaskEnd):
                     owner._observe_duel_lobby()
-                owner._leave_draft_team.assert_called_once_with('已完成2大轮协斗')
+                owner._leave_draft_team.assert_called_once_with('已完成2大轮协斗（达到上限2）')
             else:
                 owner._observe_duel_lobby()
             self.assertEqual(owner.draft_completed_rounds, number)

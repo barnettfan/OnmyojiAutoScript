@@ -16,7 +16,7 @@ class DraftDuelCleanupMixin:
     def _leave_draft_team(self, reason: str, *, success=True):
         """明确选择离队，确认返回町中后完成任务。"""
         logger.info(f'DraftDuel {reason}，离队返回町中')
-        self._publish_draft_abort(reason)
+        self._publish_draft_abort(reason, success=success)
         self._finalize_round_stats(completed=False, reason=reason)
         deadline = time.monotonic() + 30
         while True:

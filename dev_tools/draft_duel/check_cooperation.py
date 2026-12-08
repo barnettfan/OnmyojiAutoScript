@@ -83,6 +83,10 @@ class DraftCooperationTests(unittest.TestCase):
             settings = DraftDuelConfig(match_mode='组队', role=role)
             self.assertEqual(settings.match_mode, role)
             self.assertNotIn('role', settings.model_dump())
+        legacy = DraftDuelConfig(round_count=2)
+        self.assertEqual(legacy.max_round_count, 2)
+        self.assertEqual(legacy.target_victory_count, 4)
+        self.assertNotIn('round_count', legacy.model_dump())
 
     def exchange_owners(self):
         self.a.peers['DraftDuel'] = 'B'

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>财产缓存 · 阴阳师</title>
+  <link rel="stylesheet" href="/tool/asset-cache/static/style.css">
+  <script defer src="/tool/asset-cache/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">财</span>
+      <div>
+        <h1>财产缓存</h1>
+      </div>
+    </div>
+    <div class="header-status">
+      <span id="summary">正在读取本地缓存…</span>
+      <button id="refresh" type="button">刷新数据</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="charts" class="charts" aria-live="polite">
+      <article class="chart-card" data-metric="jade">
+        <div class="card-heading"><div class="metric-title"><img src="/tool/asset-cache/static/icons/jade.png" alt=""><h2>勾玉</h2></div></div>
+        <div class="legend" aria-label="勾玉图例"></div>
+        <div class="chart" role="img" aria-label="各配置的勾玉变动折线图"></div>
+      </article>
+      <article class="chart-card" data-metric="coin">
+        <div class="card-heading"><div class="metric-title"><img src="/tool/asset-cache/static/icons/coin.png" alt=""><h2>金币</h2></div></div>
+        <div class="legend" aria-label="金币图例"></div>
+        <div class="chart" role="img" aria-label="各配置的金币变动折线图"></div>
+      </article>
+      <article class="chart-card" data-metric="actionPoint">
+        <div class="card-heading"><div class="metric-title"><img src="/tool/asset-cache/static/icons/action_point.png" alt=""><h2>体力</h2></div></div>
+        <div class="legend" aria-label="体力图例"></div>
+        <div class="chart" role="img" aria-label="各配置的体力变动折线图"></div>
+      </article>
+      <article class="chart-card" data-metric="sixStarLevel15Souls">
+        <div class="card-heading"><div class="metric-title"><img src="/tool/asset-cache/static/icons/six_star_soul.png" alt=""><h2>六星 +15 御魂</h2></div></div>
+        <div class="legend" aria-label="六星 +15 御魂图例"></div>
+        <div class="chart" role="img" aria-label="各配置的六星加十五御魂变动折线图"></div>
+      </article>
+    </section>
+  </main>
+
+  <div id="tooltip" class="chart-tooltip" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

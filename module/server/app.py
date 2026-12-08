@@ -17,6 +17,7 @@ from module.server.script_router import script_app
 from module.server.stats_router import stats_app
 from module.server.tool_router import tool_app
 from module.server.chesslineup_router import chesslineup_app
+from module.server.asset_cache_router import asset_cache_app
 from module.server.mcp_server import mcp_application, mcp_lifespan
 from starlette import status
 from starlette.responses import JSONResponse
@@ -53,11 +54,14 @@ app.include_router(stats_app)
 app.include_router(log_app)
 app.include_router(tool_app)
 app.include_router(chesslineup_app)
+app.include_router(asset_cache_app)
 # 任务制作 MCP 仅接受回环客户端，内部同时限制模拟器控制能力。
 app.mount('/mcp', mcp_application, name='oas_task_authoring_mcp')
 
 app.mount('/tool/chesslineup/static', StaticFiles(directory=str(
     Path(__file__).resolve().parent / 'web/chesslineup/static')), name='chesslineup_static')
+app.mount('/tool/asset-cache/static', StaticFiles(directory=str(
+    Path(__file__).resolve().parent / 'web/asset_cache/static')), name='asset_cache_static')
 
 annotator_static_dir = Path(__file__).resolve().parent / "web" / "annotator" / "static"
 if annotator_static_dir.exists():
