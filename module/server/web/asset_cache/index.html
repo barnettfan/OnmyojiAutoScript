@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>财产缓存 · 阴阳师</title>
   <link rel="stylesheet" href="/tool/asset-cache/static/style.css">
+  <link rel="stylesheet" href="/tool/asset-cache/static/feed.css">
   <script defer src="/tool/asset-cache/static/app.js"></script>
 </head>
 <body>
@@ -22,6 +23,22 @@
   </header>
 
   <main>
+    <section class="change-feed" aria-label="账号财产变动">
+      <button id="feed-toggle" class="feed-toggle" type="button" aria-expanded="false" aria-controls="feed-panel">
+        <span class="feed-label"><span class="feed-dot" aria-hidden="true"></span>财产变动</span>
+        <span class="feed-window"><span id="feed-track" class="feed-track">正在读取变动消息…</span></span>
+        <span id="feed-count" class="feed-count">查看全部</span>
+        <span class="feed-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="feed-panel" class="feed-panel" hidden>
+        <div class="feed-panel-heading">
+          <h2>全部财产变动</h2>
+          <button id="feed-close" class="feed-close" type="button" aria-label="收起全部财产变动">×</button>
+        </div>
+        <div id="feed-messages" class="feed-messages"></div>
+      </div>
+    </section>
+
     <section id="charts" class="charts" aria-live="polite">
       <article class="chart-card" data-metric="jade">
         <div class="card-heading"><div class="metric-title"><img src="/tool/asset-cache/static/icons/jade.png" alt=""><h2>勾玉</h2></div></div>

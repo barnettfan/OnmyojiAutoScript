@@ -10,7 +10,7 @@
     sixStarLevel15Souls: {label: '六星 +15 御魂', unit: '个'},
   };
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const state = {configs: [], snapshotCount: 0, hidden: new Map()};
+  const state = {configs: [], snapshotCount: 0, notifications: [], hidden: new Map()};
   let rerenderTimer;
 
   const $ = selector => document.querySelector(selector);
@@ -69,6 +69,69 @@
 
   function hideTooltip() {
     $('#tooltip').hidden = true;
+  }
+
+  function notificationText(notification) {
+    const changed = notification.changes.filter(change => change.delta !== 0);
+    const details = changed.length
+      ? changed.map(change => `${change.delta > 0 ? '增加' : '减少'} ${formatNumber(Math.abs(change.delta))} ${change.label}`).join('、')
+      : '各项财产均无变化';
+    return `${notification.accountName} 账号${notification.label}：${details}`;
+  }
+
+  function comparisonName(kind) {
+    return {yesterday: '昨天与今天', monthStart: '本月一号与今天', lastCache: '上次与本次'}[kind] || '财产比较';
+  }
+
+  function setFeedOpen(open) {
+    const feed = $('.change-feed');
+    const toggle = $('#feed-toggle');
+    feed.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    $('#feed-panel').hidden = !open;
+  }
+
+  function renderFeed() {
+    const track = $('#feed-track');
+    const messages = $('#feed-messages');
+    const notifications = state.notifications;
+    $('#feed-count').textContent = notifications.length ? `查看全部 ${notifications.length} 条` : '暂无变动';
+    track.replaceChildren();
+    messages.replaceChildren();
+    if (!notifications.length) {
+      track.textContent = '暂时没有可比较的财产缓存记录';
+      messages.append(Object.assign(document.createElement('p'), {
+        className: 'feed-empty', textContent: '账号至少需要两次缓存记录，或同时存在昨天与今天 / 本月一号与今天的记录后，才会在这里显示变动。',
+      }));
+      return;
+    }
+
+    const tickerText = notifications.map(notificationText).join('　　◆　　');
+    for (let copy = 0; copy < 2; copy += 1) {
+      const item = document.createElement('span');
+      item.className = 'feed-track-copy';
+      item.textContent = `${tickerText}　　◆　　`;
+      track.append(item);
+    }
+
+    notifications.forEach(notification => {
+      const article = document.createElement('article');
+      article.className = 'feed-message';
+      const heading = document.createElement('div');
+      heading.className = 'feed-message-heading';
+      const account = document.createElement('strong');
+      account.textContent = `${notification.accountName} 账号`;
+      const comparison = document.createElement('span');
+      comparison.className = 'comparison-badge';
+      comparison.textContent = comparisonName(notification.kind);
+      heading.append(account, comparison);
+      const detail = document.createElement('p');
+      detail.textContent = notificationText(notification);
+      const timestamp = document.createElement('time');
+      timestamp.textContent = `${formatTime(notification.beforeCapturedAt)} → ${formatTime(notification.currentCapturedAt)}`;
+      article.append(heading, detail, timestamp);
+      messages.append(article);
+    });
   }
 
   function domain(values, minimumSpan = 1) {
@@ -216,11 +279,18 @@
       if (!response.ok) throw new Error(payload.detail || '读取缓存失败');
       state.configs = Array.isArray(payload.configs) ? payload.configs : [];
       state.snapshotCount = Number(payload.snapshotCount) || 0;
+      state.notifications = Array.isArray(payload.notifications) ? payload.notifications : [];
       updateHeader(payload.generatedAt);
+      renderFeed();
       renderAll();
     } catch (error) {
       $('#summary').textContent = '读取失败';
-      $('#updated-at').textContent = error.message || '无法读取财产缓存';
+      state.notifications = [];
+      $('#feed-track').textContent = error.message || '无法读取财产缓存';
+      $('#feed-count').textContent = '读取失败';
+      $('#feed-messages').replaceChildren(Object.assign(document.createElement('p'), {
+        className: 'feed-empty chart-error', textContent: error.message || '无法读取财产缓存，请稍后刷新。',
+      }));
       document.querySelectorAll('.chart').forEach(chart => {
         chart.replaceChildren(Object.assign(document.createElement('div'), {className: 'empty-chart chart-error', textContent: '无法读取财产缓存，请稍后刷新'}));
       });
@@ -231,6 +301,11 @@
   }
 
   $('#refresh').addEventListener('click', load);
+  $('#feed-toggle').addEventListener('click', () => setFeedOpen(!$('.change-feed').classList.contains('is-open')));
+  $('#feed-close').addEventListener('click', () => setFeedOpen(false));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setFeedOpen(false);
+  });
   window.addEventListener('resize', () => {
     clearTimeout(rerenderTimer);
     rerenderTimer = setTimeout(renderAll, 120);

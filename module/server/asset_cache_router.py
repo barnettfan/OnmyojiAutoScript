@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import sqlite3
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
@@ -14,6 +15,13 @@ asset_cache_app = APIRouter(prefix='/tool/asset-cache', tags=['asset-cache'])
 WEB_DIRECTORY = Path(__file__).resolve().parent / 'web' / 'asset_cache'
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATABASE_PATH = PROJECT_ROOT / 'data' / 'asset_cache' / 'assets.sqlite3'
+CHINA_TIMEZONE = ZoneInfo('Asia/Shanghai')
+CHANGE_METRICS = (
+    ('coin', '金币'),
+    ('jade', '勾玉'),
+    ('actionPoint', '体力'),
+    ('sixStarLevel15Souls', '六星 +15 御魂'),
+)
 
 
 @asset_cache_app.get('')
@@ -62,9 +70,75 @@ def read_snapshots() -> list[dict]:
     ]
 
 
+def _captured_datetime(snapshot: dict) -> datetime:
+    """Parse a stored timestamp as China Standard Time for calendar comparisons."""
+    captured_at = datetime.fromisoformat(snapshot['capturedAt'])
+    if captured_at.tzinfo is None:
+        captured_at = captured_at.replace(tzinfo=CHINA_TIMEZONE)
+    return captured_at.astimezone(CHINA_TIMEZONE)
+
+
+def _latest_on_day(samples: list[dict], target_day: date) -> dict | None:
+    """Use the last cache made on the requested local calendar day."""
+    candidates = [sample for sample in samples if _captured_datetime(sample).date() == target_day]
+    return candidates[-1] if candidates else None
+
+
+def _comparison(
+    account_name: str,
+    kind: str,
+    label: str,
+    before: dict,
+    current: dict,
+) -> dict:
+    """Build one display-safe comparison between two snapshots."""
+    return {
+        'accountName': account_name,
+        'kind': kind,
+        'label': label,
+        'beforeCapturedAt': before['capturedAt'],
+        'currentCapturedAt': current['capturedAt'],
+        'changes': [
+            {
+                'metric': metric,
+                'label': metric_label,
+                'delta': int(current[metric]) - int(before[metric]),
+            }
+            for metric, metric_label in CHANGE_METRICS
+        ],
+    }
+
+
+def build_change_notifications(grouped: dict[str, list[dict]], today: date | None = None) -> list[dict]:
+    """Create yesterday/month-start/last-cache comparisons for every account.
+
+    Daily and monthly comparisons are emitted only when both calendar days are
+    present in the cache.  "Last cache" needs only two snapshots and therefore
+    keeps working even if an account did not run today.
+    """
+    today = today or datetime.now(CHINA_TIMEZONE).date()
+    notifications: list[dict] = []
+    for account_name, samples in grouped.items():
+        if not samples:
+            continue
+        current = _latest_on_day(samples, today)
+        if current:
+            yesterday = _latest_on_day(samples, today - timedelta(days=1))
+            if yesterday:
+                notifications.append(_comparison(account_name, 'yesterday', '比昨天', yesterday, current))
+
+            month_start = _latest_on_day(samples, today.replace(day=1))
+            if month_start and month_start['id'] != current['id']:
+                notifications.append(_comparison(account_name, 'monthStart', '比本月一号', month_start, current))
+
+        if len(samples) >= 2:
+            notifications.append(_comparison(account_name, 'lastCache', '比上次统计', samples[-2], samples[-1]))
+    return notifications
+
+
 @asset_cache_app.get('/api/snapshots')
 async def asset_cache_snapshots():
-    """Group cache rows by script configuration for the chart page."""
+    """Group cache rows and return account change comparisons for the dashboard."""
     try:
         snapshots = read_snapshots()
     except sqlite3.Error as error:
@@ -85,4 +159,5 @@ async def asset_cache_snapshots():
             {'configName': config_name, 'samples': samples}
             for config_name, samples in grouped.items()
         ],
+        'notifications': build_change_notifications(grouped),
     }
