@@ -1,6 +1,7 @@
 import time
 from typing import Callable
 
+from module.base.timer import Timer
 from module.exception import TaskEnd
 from module.logger import logger
 from tasks.SixRealms.authentic_temple.base_authentic_temple import BaseAuthenticTemple
@@ -64,8 +65,8 @@ class AuthenticTemple(BaseAuthenticTemple):
 
     def run_on_at_main(self):
         """优先 Boss；否则固定按商店、神秘、淬炼、战斗、混沌选岛。"""
-        if self.appear(self.I_AT_BOSS_PREPARE) and \
-                self.enter_battle(self.I_AT_BOSS_FIRE, boss_unlock=self.I_AT_BOSS_UNLOCK):
+        if self.appear(self.I_AT_BOSS_PREPARE) and self.appear(self.I_AT_BOSS_UNLOCK) and \
+                self.enter_at_boss_battle():
             logger.info('Start Authentic Temple boss battle')
             self.run_general_battle(battle_key='boss', exit_matcher=pages.page_pure_buddha_realm)
             raise TaskEnd
@@ -78,6 +79,22 @@ class AuthenticTemple(BaseAuthenticTemple):
             self.I_AT_LAND_CHAOS,
         ]
         self.choose_and_enter_island(islands)
+
+    def enter_at_boss_battle(self) -> bool:
+        """Boss 队伍可用时，直接点击挑战进入战斗。
+
+        ``I_AT_BOSS_UNLOCK`` 是净佛刹 Boss 页面中持续显示的队伍状态图标，
+        只用作进入挑战的前置识别，不能沿用通用流程点击至其消失。
+        """
+        self.device.stuck_record_clear()
+        timeout_timer = Timer(12).start()
+        while not timeout_timer.reached():
+            self.screenshot()
+            if self.get_current_page() in (
+                    pages.page_battle_prepare, pages.page_battle, pages.page_battle_result):
+                return True
+            self.appear_then_click(self.I_AT_BOSS_FIRE, interval=0.8)
+        return False
 
     def run_on_at_challenge(self):
         if self.enter_battle(self.I_AT_BATTLE_FIRE):
