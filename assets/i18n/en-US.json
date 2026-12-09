@@ -315,5 +315,15 @@
   "custom_preset": "Custom Preset Deployment",
   "quick_loadout_custom_preset_enable_help": "Select quick-loadout presets by stage name; deploy the preset and equip its souls once for each new boss challenge",
   "quick_loadout_custom_preset_help": "Format: boss_name:(\"group number or name\",\"preset number or name\"); separate entries with semicolons; ALL matches every monster not explicitly configured; OCR mode treats both values as names",
-  "AssetCache": "Asset Cache"
+  "AssetCache": "Asset Cache",
+  "MemoryScrollsProgress": "Memory Scrolls Progress",
+  "memory_scrolls_progress_config": "Memory Scrolls Progress Settings",
+  "double_scrolls": "Double Memory Scrolls",
+  "double_scrolls_help": "Choose which overview to read when the event shows two Memory Scrolls.",
+  "callback_url": "Callback URL",
+  "memory_scrolls_progress_callback_url_help": "HTTP/HTTPS endpoint that receives the progress after a successful read.",
+  "api_key": "API Key",
+  "memory_scrolls_progress_api_key_help": "Value for the callback Authorization header, for example ApiKey followed by a space and the secret.",
+  "server_name": "Server Name",
+  "memory_scrolls_progress_server_name_help": "Server name written in the callback value."
 }

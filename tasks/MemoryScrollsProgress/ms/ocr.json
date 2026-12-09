@@ -1,0 +1,56 @@
+[
+  {
+    "itemName": "ms_progress_1",
+    "roiFront": "251,196,100,34",
+    "roiBack": "251,196,100,34",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷一进度"
+  },
+  {
+    "itemName": "ms_progress_2",
+    "roiFront": "547,196,100,34",
+    "roiBack": "547,196,100,34",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷二进度"
+  },
+  {
+    "itemName": "ms_progress_3",
+    "roiFront": "845,196,100,34",
+    "roiBack": "845,196,100,34",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷三进度"
+  },
+  {
+    "itemName": "ms_progress_4",
+    "roiFront": "251,410,100,34",
+    "roiBack": "251,410,100,34",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷四进度"
+  },
+  {
+    "itemName": "ms_progress_5",
+    "roiFront": "557,410,100,34",
+    "roiBack": "557,410,100,34",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷五进度"
+  },
+  {
+    "itemName": "ms_progress_6",
+    "roiFront": "845,410,100,34",
+    "roiBack": "845,410,100,34",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷六进度"
+  }
+]

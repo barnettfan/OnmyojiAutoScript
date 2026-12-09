@@ -1487,6 +1487,16 @@
   "ExplorationFight": "探索推进",
   "CustomTask": "自定义任务",
   "AssetCache": "财产缓存",
+  "MemoryScrollsProgress": "绘卷进度",
+  "memory_scrolls_progress_config": "绘卷进度配置",
+  "double_scrolls": "双绘卷选择",
+  "double_scrolls_help": "活动出现双绘卷入口时，选择要读取的绘卷组。",
+  "callback_url": "回调地址",
+  "memory_scrolls_progress_callback_url_help": "读取成功后以 POST 请求发送绘卷进度的 HTTP/HTTPS 地址。",
+  "api_key": "apiKey",
+  "memory_scrolls_progress_api_key_help": "回调请求的 Authorization 值，例如：ApiKey 加一个空格再加密钥。",
+  "server_name": "对应区服",
+  "memory_scrolls_progress_server_name_help": "写入回调内容的服务器名称，例如：结伴同游。",
   "exploration_fight_config": "通用设置",
   "Success": "成功"
 }

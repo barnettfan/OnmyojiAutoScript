@@ -6,6 +6,7 @@ from tasks.AssetCache.config import AssetCache
 from tasks.CustomTask.config import CustomTask, ENTRY_PREFIX
 from tasks.GuguArtStudio.config import GuguArtStudio
 from tasks.GuildActivityMonitor.config import GuildActivityMonitor
+from tasks.MemoryScrollsProgress.config import MemoryScrollsProgress
 from tasks.OtherWorldTwilight.config import OtherWorldTwilight
 from typing import Dict, Any
 
@@ -157,6 +158,7 @@ class ConfigModel(ConfigBase):
     auto_story: AutoStory = Field(default_factory=AutoStory)
     custom_task: CustomTask = Field(default_factory=CustomTask)
     asset_cache: AssetCache = Field(default_factory=AssetCache)
+    memory_scrolls_progress: MemoryScrollsProgress = Field(default_factory=MemoryScrollsProgress)
 
     # 这些是每周任务
     true_orochi: TrueOrochi = Field(default_factory=TrueOrochi)
@@ -549,7 +551,12 @@ class ConfigModel(ConfigBase):
             setattr(group_object, argument, value)
             if entry:
                 entry.settings = task_object.model_dump(exclude={'scheduler'})
-            logger.info(f'Set arg {self.config_name}.{task}.{group}.{argument}.{value}')
+            display_value = (
+                "***"
+                if task == "memory_scrolls_progress" and argument == "api_key"
+                else value
+            )
+            logger.info(f'Set arg {self.config_name}.{task}.{group}.{argument}.{display_value}')
             self.save()  # 我是没有想到什么方法可以使得属性改变自动保存的
             return True
         except ValidationError as e:
