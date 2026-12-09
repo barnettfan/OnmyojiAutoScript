@@ -341,7 +341,7 @@ class AssetsExtractor:
         :return: json文件（带后缀）列表
         """
         return [str(x) for x in self.task_path.rglob('*.json')
-                if 'temp' not in str(x) and 'test_fixtures' not in x.parts]
+                if 'temp' not in x.name.lower() and 'test_fixtures' not in x.parts]
 
     @classmethod
     def read_file(cls, file: str) -> list:

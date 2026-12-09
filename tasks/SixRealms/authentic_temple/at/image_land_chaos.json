@@ -1,0 +1,22 @@
+[
+  {
+    "itemName": "at_chaos_box",
+    "imageName": "at_at_chaos_box.png",
+    "roiFront": "680,298,90,98",
+    "roiBack": "662,274,133,143",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "混沌之屿离开"
+  },
+  {
+    "itemName": "at_chaos_exit",
+    "imageName": "at_at_chaos_exit.png",
+    "roiFront": "1158,632,54,53",
+    "roiBack": "1158,632,54,53",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": ""
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "itemName": "at_start",
+    "imageName": "at_at_start.png",
+    "roiFront": "1111,578,119,122",
+    "roiBack": "1092,548,175,170",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "开启"
+  },
+  {
+    "itemName": "at_check_main",
+    "imageName": "at_at_check_main.png",
+    "roiFront": "93,18,112,48",
+    "roiBack": "93,18,112,48",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "净佛刹主界面标志"
+  },
+  {
+    "itemName": "at_start_confirm2",
+    "imageName": "at_at_start_confirm2.png",
+    "roiFront": "1119,564,121,134",
+    "roiBack": "1092,548,175,170",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "确定之后的开启"
+  },
+  {
+    "itemName": "at_start_confirm",
+    "imageName": "at_at_start_confirm.png",
+    "roiFront": "1127,578,87,93",
+    "roiBack": "1102,557,146,142",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "开始确定"
+  },
+  {
+    "itemName": "at_exit_main",
+    "imageName": "at_at_exit_main.png",
+    "roiFront": "516,316,56,55",
+    "roiBack": "474,293,333,135",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "退出主界面"
+  },
+  {
+    "itemName": "at_continue",
+    "imageName": "at_at_continue.png",
+    "roiFront": "1111,578,119,122",
+    "roiBack": "1092,548,175,170",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "继续"
+  },
+  {
+    "itemName": "at_start_two_skill",
+    "imageName": "at_at_start_two_skill.png",
+    "roiFront": "603,601,85,41",
+    "roiBack": "603,601,85,41",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "选择破邪弓"
+  },
+  {
+    "itemName": "at_start_select_3",
+    "imageName": "at_at_start_select_3.png",
+    "roiFront": "917,554,85,41",
+    "roiBack": "917,554,85,41",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "开局选择大妖威势"
+  },
+  {
+    "itemName": "at_check_map",
+    "imageName": "at_at_check_map.png",
+    "roiFront": "1120,19,142,233",
+    "roiBack": "1103,0,177,271",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "净佛刹地图"
+  }
+]

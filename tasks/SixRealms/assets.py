@@ -13,6 +13,126 @@ class SixRealmsAssets:
 
 
 	# Click Rule Assets
+	# 切换式神区域
+	C_SR_SWITCH_SHIKIGAMI = RuleClick(roi_front=(51,614,53,55), roi_back=(51,614,53,55), name="sr_switch_shikigami")
+
+
+	# Image Rule Assets
+	# 六道之门更替标志 
+	I_SR_SWITCH = RuleImage(roi_front=(407,223,27,57), roi_back=(388,188,71,146), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_switch.png")
+	# 更替到月之海 
+	I_SR_TO_MOON_SEA = RuleImage(roi_front=(602,149,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_moon_sea.png")
+	# 更替到香行域 
+	I_SR_TO_INCENSE_REALM = RuleImage(roi_front=(756,241,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_incense_realm.png")
+	# 更替到错季森 
+	I_SR_TO_SEASONRIFT_FOREST = RuleImage(roi_front=(762,421,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_seasonrift_forest.png")
+	# 更替到净佛刹 
+	I_SR_TO_PURE_BUDDHA_REALM = RuleImage(roi_front=(598,525,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_pure_buddha_realm.png")
+	# 更替到真言塔 
+	I_SR_TO_MANTRA_TOWER = RuleImage(roi_front=(432,426,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_mantra_tower.png")
+	# 更替到孔雀国 
+	I_SR_TO_PEACOCK_KINGDOM = RuleImage(roi_front=(434,245,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_peacock_kingdom.png")
+	# 月之海玩法详情 
+	I_SR_MOON_SEA_INFO = RuleImage(roi_front=(984,608,88,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_moon_sea_info.png")
+	# 香行域玩法详情 
+	I_SR_INCENSE_REALM_INFO = RuleImage(roi_front=(980,605,95,95), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_incense_realm_info.png")
+	# 错季森玩法详情 
+	I_SR_SEASONRIFT_FOREST_INFO = RuleImage(roi_front=(982,609,94,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_seasonrift_forest_info.png")
+	# 净佛刹玩法详情 
+	I_SR_PURE_BUDDHA_REALM_INFO = RuleImage(roi_front=(989,612,90,92), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_pure_buddha_realm_info.png")
+	# 真言塔玩法详情 
+	I_SR_MANTRA_TOWER_INFO = RuleImage(roi_front=(991,611,84,97), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_mantra_tower_info.png")
+	# 孔雀国玩法详情 
+	I_SR_PEACOCK_KINGDOM_INFO = RuleImage(roi_front=(990,607,90,96), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_peacock_kingdom_info.png")
+	# 双倍奖励取消标志 
+	I_SR_DOUBLE_REWARD_CANCEL = RuleImage(roi_front=(491,423,122,44), roi_back=(423,382,229,115), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_cancel.png")
+	# 双倍奖励使用标志 
+	I_SR_DOUBLE_REWARD_USE = RuleImage(roi_front=(676,421,114,44), roi_back=(654,406,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_use.png")
+	# 是否前往购买万象赐福标志 
+	I_SR_CHECK_BUY_BOX = RuleImage(roi_front=(484,290,295,47), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_check_buy_box.png")
+	# 不再提醒 
+	I_SR_NOT_TIP = RuleImage(roi_front=(564,343,37,37), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_not_tip.png")
+	#  
+	I_SR_SELECT_ENSURE_SHORT = RuleImage(roi_front=(696,414,114,44), roi_back=(670,402,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_select_ensure_short.png")
+
+
+	# Image Rule Assets
+	# 开启 
+	I_AT_START = RuleImage(roi_front=(1111,578,119,122), roi_back=(1092,548,175,170), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_start.png")
+	# 净佛刹主界面标志 
+	I_AT_CHECK_MAIN = RuleImage(roi_front=(93,18,112,48), roi_back=(93,18,112,48), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_check_main.png")
+	# 确定之后的开启 
+	I_AT_START_CONFIRM2 = RuleImage(roi_front=(1119,564,121,134), roi_back=(1092,548,175,170), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_start_confirm2.png")
+	# 开始确定 
+	I_AT_START_CONFIRM = RuleImage(roi_front=(1127,578,87,93), roi_back=(1102,557,146,142), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_start_confirm.png")
+	# 退出主界面 
+	I_AT_EXIT_MAIN = RuleImage(roi_front=(516,316,56,55), roi_back=(474,293,333,135), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_exit_main.png")
+	# 继续 
+	I_AT_CONTINUE = RuleImage(roi_front=(1111,578,119,122), roi_back=(1092,548,175,170), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_continue.png")
+	# 选择破邪弓 
+	I_AT_START_TWO_SKILL = RuleImage(roi_front=(603,601,85,41), roi_back=(603,601,85,41), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_start_two_skill.png")
+	# 开局选择大妖威势 
+	I_AT_START_SELECT_3 = RuleImage(roi_front=(917,554,85,41), roi_back=(917,554,85,41), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_start_select_3.png")
+	# 净佛刹地图 
+	I_AT_CHECK_MAP = RuleImage(roi_front=(1120,19,142,233), roi_back=(1103,0,177,271), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_check_map.png")
+
+
+	# Image Rule Assets
+	# boss备战 
+	I_AT_BOSS_PREPARE = RuleImage(roi_front=(852,633,56,59), roi_back=(827,611,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_boss_prepare.png")
+	#  
+	I_AT_BOSS_UNLOCK = RuleImage(roi_front=(1129,530,20,25), roi_back=(1129,530,20,25), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_boss_unlock.png")
+	#  
+	I_AT_BOSS_FIRE = RuleImage(roi_front=(1108,592,103,90), roi_back=(1108,592,103,90), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_boss_fire.png")
+	# 净佛刹boss分享 
+	I_AT_BOSS_SHARE = RuleImage(roi_front=(1161,626,59,62), roi_back=(1142,609,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_boss_share.png")
+
+
+	# Image Rule Assets
+	# 神秘之屿 
+	I_AT_LAND_MYSTERY = RuleImage(roi_front=(373,384,24,82), roi_back=(107,144,1041,439), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_land_mystery.png")
+	# 鏖战之屿 
+	I_AT_LAND_FIRE = RuleImage(roi_front=(905,393,24,82), roi_back=(107,144,1041,439), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_land_fire.png")
+	# 混沌之屿 
+	I_AT_LAND_CHAOS = RuleImage(roi_front=(373,384,24,82), roi_back=(107,144,1041,439), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_land_chaos.png")
+	# 淬炼之岛 
+	I_AT_LAND_BLOOM = RuleImage(roi_front=(646,367,24,82), roi_back=(107,144,1041,439), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_land_bloom.png")
+	# 宁息商店 
+	I_AT_LAND_STORE = RuleImage(roi_front=(373,384,24,82), roi_back=(107,144,1041,439), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_land_store.png")
+
+
+	# Image Rule Assets
+	# 普通怪物 
+	I_AT_BATTLE_COMMON = RuleImage(roi_front=(719,223,35,40), roi_back=(703,210,66,72), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_battle_common.png")
+	# 挑战 
+	I_AT_BATTLE_FIRE = RuleImage(roi_front=(1120,578,97,94), roi_back=(1120,578,97,94), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_battle_fire.png")
+	# 选择万相之赐 
+	I_AT_SELECT_4 = RuleImage(roi_front=(1046,552,91,41), roi_back=(1046,552,91,41), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_select_4.png")
+
+
+	# Image Rule Assets
+	# 淬炼之岛离开 
+	I_AT_BLOOM_EXIT = RuleImage(roi_front=(1184,632,62,60), roi_back=(1172,615,84,98), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_bloom_exit.png")
+
+
+	# Image Rule Assets
+	# 混沌之屿离开 
+	I_AT_CHAOS_BOX = RuleImage(roi_front=(680,298,90,98), roi_back=(662,274,133,143), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_chaos_box.png")
+	#  
+	I_AT_CHAOS_EXIT = RuleImage(roi_front=(1158,632,54,53), roi_back=(1158,632,54,53), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_chaos_exit.png")
+
+
+	# Image Rule Assets
+	# 仿造 
+	I_AT_MYSTERY_IMITATE = RuleImage(roi_front=(1154,607,81,89), roi_back=(1133,591,129,125), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_mystery_imitate.png")
+
+
+	# Image Rule Assets
+	# 商店离开 
+	I_AT_STORE_EXIT = RuleImage(roi_front=(1196,611,54,54), roi_back=(1196,611,54,54), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_store_exit.png")
+
+
+	# Click Rule Assets
 	# description
 	C_MAIN_ANIMATE_KEEP = RuleClick(roi_front=(565,7,100,215), roi_back=(565,7,100,215), name="main_animate_keep")
 	# description
@@ -286,49 +406,5 @@ class SixRealmsAssets:
 	# Ocr Rule Assets
 	# 商店刷新次数 
 	O_PK_STORE_REFRESH_TIME = RuleOcr(roi=(585,660,114,29), area=(585,660,114,29), mode="Single", method="Default", keyword="", name="pk_store_refresh_time")
-
-
-	# Click Rule Assets
-	# 切换式神区域
-	C_SR_SWITCH_SHIKIGAMI = RuleClick(roi_front=(51,614,53,55), roi_back=(51,614,53,55), name="sr_switch_shikigami")
-
-
-	# Image Rule Assets
-	# 六道之门更替标志 
-	I_SR_SWITCH = RuleImage(roi_front=(407,223,27,57), roi_back=(388,188,71,146), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_switch.png")
-	# 更替到月之海 
-	I_SR_TO_MOON_SEA = RuleImage(roi_front=(602,149,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_moon_sea.png")
-	# 更替到香行域 
-	I_SR_TO_INCENSE_REALM = RuleImage(roi_front=(756,241,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_incense_realm.png")
-	# 更替到错季森 
-	I_SR_TO_SEASONRIFT_FOREST = RuleImage(roi_front=(762,421,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_seasonrift_forest.png")
-	# 更替到净佛刹 
-	I_SR_TO_PURE_BUDDHA_REALM = RuleImage(roi_front=(598,525,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_pure_buddha_realm.png")
-	# 更替到真言塔 
-	I_SR_TO_MANTRA_TOWER = RuleImage(roi_front=(432,426,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_mantra_tower.png")
-	# 更替到孔雀国 
-	I_SR_TO_PEACOCK_KINGDOM = RuleImage(roi_front=(434,245,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_peacock_kingdom.png")
-	# 月之海玩法详情 
-	I_SR_MOON_SEA_INFO = RuleImage(roi_front=(984,608,88,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_moon_sea_info.png")
-	# 香行域玩法详情 
-	I_SR_INCENSE_REALM_INFO = RuleImage(roi_front=(980,605,95,95), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_incense_realm_info.png")
-	# 错季森玩法详情 
-	I_SR_SEASONRIFT_FOREST_INFO = RuleImage(roi_front=(982,609,94,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_seasonrift_forest_info.png")
-	# 净佛刹玩法详情 
-	I_SR_PURE_BUDDHA_REALM_INFO = RuleImage(roi_front=(989,612,90,92), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_pure_buddha_realm_info.png")
-	# 真言塔玩法详情 
-	I_SR_MANTRA_TOWER_INFO = RuleImage(roi_front=(991,611,84,97), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_mantra_tower_info.png")
-	# 孔雀国玩法详情 
-	I_SR_PEACOCK_KINGDOM_INFO = RuleImage(roi_front=(990,607,90,96), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_peacock_kingdom_info.png")
-	# 双倍奖励取消标志 
-	I_SR_DOUBLE_REWARD_CANCEL = RuleImage(roi_front=(491,423,122,44), roi_back=(423,382,229,115), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_cancel.png")
-	# 双倍奖励使用标志 
-	I_SR_DOUBLE_REWARD_USE = RuleImage(roi_front=(676,421,114,44), roi_back=(654,406,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_use.png")
-	# 是否前往购买万象赐福标志 
-	I_SR_CHECK_BUY_BOX = RuleImage(roi_front=(484,290,295,47), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_check_buy_box.png")
-	# 不再提醒 
-	I_SR_NOT_TIP = RuleImage(roi_front=(564,343,37,37), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_not_tip.png")
-	#  
-	I_SR_SELECT_ENSURE_SHORT = RuleImage(roi_front=(696,414,114,44), roi_back=(670,402,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_select_ensure_short.png")
 
 

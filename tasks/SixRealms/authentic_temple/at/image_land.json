@@ -1,0 +1,52 @@
+[
+  {
+    "itemName": "at_land_mystery",
+    "imageName": "at_at_land_mystery.png",
+    "roiFront": "373,384,24,82",
+    "roiBack": "107,144,1041,439",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "神秘之屿"
+  },
+  {
+    "itemName": "at_land_fire",
+    "imageName": "at_at_land_fire.png",
+    "roiFront": "905,393,24,82",
+    "roiBack": "107,144,1041,439",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "鏖战之屿"
+  },
+  {
+    "itemName": "at_land_chaos",
+    "imageName": "at_at_land_chaos.png",
+    "roiFront": "373,384,24,82",
+    "roiBack": "107,144,1041,439",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "混沌之屿"
+  },
+  {
+    "itemName": "at_land_bloom",
+    "imageName": "at_at_land_bloom.png",
+    "roiFront": "646,367,24,82",
+    "roiBack": "107,144,1041,439",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "淬炼之岛"
+  },
+  {
+    "itemName": "at_land_store",
+    "imageName": "at_at_land_store.png",
+    "roiFront": "373,384,24,82",
+    "roiBack": "107,144,1041,439",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "宁息商店"
+  }
+]

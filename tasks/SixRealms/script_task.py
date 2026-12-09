@@ -14,6 +14,7 @@ from tasks.GameUi.page import page_main, page_shikigami_records
 from module.logger import logger
 from tasks.SixRealms.moon_sea.moon_sea import MoonSea
 from tasks.SixRealms.peacock_kingdom.peacock_kingdom import PeacockKingdom
+from tasks.SixRealms.authentic_temple.authentic_temple import AuthenticTemple
 
 
 class ScriptTask(GameUi, SwitchSoul):
@@ -26,6 +27,10 @@ class ScriptTask(GameUi, SwitchSoul):
     @cached_property
     def peacock_kingdom(self) -> PeacockKingdom:
         return PeacockKingdom(self.config, self.device)
+
+    @cached_property
+    def authentic_temple(self) -> AuthenticTemple:
+        return AuthenticTemple(self.config, self.device)
 
     def run(self):
         _config = self.config.model.six_realms
@@ -44,6 +49,9 @@ class ScriptTask(GameUi, SwitchSoul):
                 case SixRealmsType.PEACOCK_KINGDOM:
                     self.switch_current_soul(_config.pk_switch_soul_conf)
                     self.peacock_kingdom.run()
+                case SixRealmsType.AUTHENTIC_TEMPLE:
+                    self.switch_current_soul(_config.at_switch_soul_conf)
+                    self.authentic_temple.run()
                 case _:
                     raise ValueError(f'Invalid six_realms_type {_config.six_realms_gate.six_realms_type}')
             cnt += 1

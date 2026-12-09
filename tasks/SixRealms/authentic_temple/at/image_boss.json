@@ -1,0 +1,42 @@
+[
+  {
+    "itemName": "at_boss_prepare",
+    "imageName": "at_at_boss_prepare.png",
+    "roiFront": "852,633,56,59",
+    "roiBack": "827,611,100,100",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "boss备战"
+  },
+  {
+    "itemName": "at_boss_unlock",
+    "imageName": "at_at_boss_unlock.png",
+    "roiFront": "1129,530,20,25",
+    "roiBack": "1129,530,20,25",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": ""
+  },
+  {
+    "itemName": "at_boss_fire",
+    "imageName": "at_at_boss_fire.png",
+    "roiFront": "1108,592,103,90",
+    "roiBack": "1108,592,103,90",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": ""
+  },
+  {
+    "itemName": "at_boss_share",
+    "imageName": "at_at_boss_share.png",
+    "roiFront": "1161,626,59,62",
+    "roiBack": "1142,609,100,100",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "净佛刹boss分享"
+  }
+]

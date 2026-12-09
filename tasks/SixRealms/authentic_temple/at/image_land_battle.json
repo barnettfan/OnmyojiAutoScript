@@ -1,0 +1,32 @@
+[
+  {
+    "itemName": "at_battle_common",
+    "imageName": "at_at_battle_common.png",
+    "roiFront": "719,223,35,40",
+    "roiBack": "703,210,66,72",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "普通怪物"
+  },
+  {
+    "itemName": "at_battle_fire",
+    "imageName": "at_at_battle_fire.png",
+    "roiFront": "1120,578,97,94",
+    "roiBack": "1120,578,97,94",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "挑战"
+  },
+  {
+    "itemName": "at_select_4",
+    "imageName": "at_at_select_4.png",
+    "roiFront": "1046,552,91,41",
+    "roiBack": "1046,552,91,41",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "选择万相之赐"
+  }
+]

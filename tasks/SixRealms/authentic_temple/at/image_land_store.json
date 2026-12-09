@@ -1,0 +1,12 @@
+[
+  {
+    "itemName": "at_store_exit",
+    "imageName": "at_at_store_exit.png",
+    "roiFront": "1196,611,54,54",
+    "roiBack": "1196,611,54,54",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "商店离开"
+  }
+]

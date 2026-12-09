@@ -1,0 +1,12 @@
+[
+  {
+    "itemName": "at_mystery_imitate",
+    "imageName": "at_at_mystery_imitate.png",
+    "roiFront": "1154,607,81,89",
+    "roiBack": "1133,591,129,125",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "仿造"
+  }
+]
