@@ -106,7 +106,7 @@ class ScriptTask(GameUi, MemoryScrollsAssets, MemoryScrollsProgressAssets):
     def _read_progress(self) -> dict[str, float]:
         self.screenshot()
         result: dict[str, float] = {}
-        for _, rule_name in self._PROGRESS_RULES:
+        for name, rule_name in self._PROGRESS_RULES:
             raw = getattr(self, rule_name).ocr(self.device.image)
             value = parse_scroll_percent(raw)
             result[name] = value
