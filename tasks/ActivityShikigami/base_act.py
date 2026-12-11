@@ -86,6 +86,20 @@ class BaseAct(GameUi, GeneralBattle, SwitchSoul, BaseActivity, ActivityShikigami
             action_type = 'pass_hard'
         return getattr(self.conf, f'{action_type}_battle_conf')
 
+    def _sync_activity_team_lock(
+        self,
+        action_type: str,
+        unlock_rule: RuleImage,
+        page_check: RuleImage,
+    ):
+        """让活动战斗页的阵容锁定状态与该玩法配置保持一致。"""
+        self.ui_click_until_appear(
+            unlock_rule,
+            page_check=page_check,
+            expected_present=not self.battle_config(action_type).lock_team_enable,
+            interval=1.5,
+        )
+
     def _battle_settlement_click(self):
         return settlement_random_click(self.C_SAFE_RANDOM_CLICK_AREA_ACT)
 

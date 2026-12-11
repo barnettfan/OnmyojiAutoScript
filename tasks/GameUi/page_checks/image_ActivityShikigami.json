@@ -50,6 +50,16 @@
     "description": "活动体力挑战标志"
   },
   {
+    "itemName": "page_check_gridwalk",
+    "imageName": "page_check_gridwalk.png",
+    "roiFront": "1055,620,88,76",
+    "roiBack": "1030,595,140,115",
+    "method": "Template matching",
+    "threshold": 0.85,
+    "profile": "High",
+    "description": "活动走格子主页面标志"
+  },
+  {
     "itemName": "page_check_richman",
     "imageName": "page_check_richman.png",
     "roiFront": "148,13,140,47",

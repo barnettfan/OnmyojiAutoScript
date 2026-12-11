@@ -183,6 +183,8 @@ class GameUiAssets:
 	I_PAGE_CHECK_ACT_GENERAL_1 = RuleImage(roi_front=(150,17,136,41), roi_back=(117,8,213,59), threshold=0.8, method="Template matching", profile="High", file="./tasks/GameUi/page_checks/page_check_act_general_1.png")
 	# 活动体力挑战标志 
 	I_PAGE_CHECK_BATTLE_AP = RuleImage(roi_front=(151,18,141,41), roi_back=(141,0,192,69), threshold=0.8, method="Template matching", profile="High", file="./tasks/GameUi/page_checks/page_check_battle_ap.png")
+	# 活动走格子主页面标志
+	I_PAGE_CHECK_GRIDWALK = RuleImage(roi_front=(1055,620,88,76), roi_back=(1030,595,140,115), threshold=0.85, method="Template matching", profile="High", file="./tasks/GameUi/page_checks/page_check_gridwalk.png")
 	# 活动大富翁主页面 
 	I_PAGE_CHECK_RICHMAN = RuleImage(roi_front=(148,13,140,47), roi_back=(121,0,227,72), threshold=0.8, method="Template matching", profile="High", file="./tasks/GameUi/page_checks/page_check_richman.png")
 	# 首领界面标志 

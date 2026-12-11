@@ -196,6 +196,42 @@ class ActivityShikigamiAssets:
 
 
 	# Click Rule Assets
+	# 探索新格子
+	C_CLICK_EXPLORATION_GRID = RuleClick(roi_front=(30,112,184,64), roi_back=(2,90,259,102), profile="High", name="click_exploration_grid")
+
+
+	# Image Rule Assets
+	# 跳格子主页面前往式神录按钮
+	I_GRIDWALK_TO_RECORDS = RuleImage(roi_front=(955,582,39,39), roi_back=(926,545,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gridwalk_to_records.png")
+	# 战斗事件进入式神录
+	I_GW_BATTLE_TO_RECORDS = RuleImage(roi_front=(1006,532,39,39), roi_back=(973,506,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_battle_to_records.png")
+	# 开始挑战
+	I_GW_BATTLE_FIRE = RuleImage(roi_front=(1121,550,83,44), roi_back=(1107,520,110,115), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_battle_fire.png")
+	# 前往下一层
+	I_GW_TO_NEXT_FLOOR = RuleImage(roi_front=(433,270,409,198), roi_back=(402,220,470,270), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_to_next_floor.png")
+	# 走格子确认弹窗确定按钮
+	I_GW_CONFIRM = RuleImage(roi_front=(665,408,180,68), roi_back=(547,368,340,140), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_gw_confirm.png")
+	# 战斗已解锁
+	I_UNLOCK_BATTLE = RuleImage(roi_front=(884,609,30,30), roi_back=(844,568,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_unlock_battle.png")
+	# 战斗已锁定
+	I_LOCK_BATTLE = RuleImage(roi_front=(884,609,30,30), roi_back=(844,568,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_lock_battle.png")
+	# 已解锁
+	I_GW_UNLOCK = RuleImage(roi_front=(828,650,30,30), roi_back=(790,619,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_unlock.png")
+	# 已锁定
+	I_LOCK = RuleImage(roi_front=(828,650,30,30), roi_back=(790,619,100,100), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_lock.png")
+
+
+	# Ocr Rule Assets
+	# 门票数量
+	O_PASS_TICKET = RuleOcr(roi=(1119,14,98,35), area=(1119,14,98,35), mode="Digit", method="Default", keyword="", name="pass_ticket")
+
+
+	# Image Rule Assets
+	# 前往跳格子的主页面
+	I_ACT_TO_GRIDWALK_MAIN = RuleImage(roi_front=(255,199,42,142), roi_back=(229,147,107,252), threshold=0.8, method="Template matching", profile="High", file="./tasks/ActivityShikigami/as/gridwalk/gridwalk_act_to_gridwalk_main.png")
+
+
+	# Click Rule Assets
 	# 
 	C_RM_ROB_CHOICE_1 = RuleClick(roi_front=(155,436,100,100), roi_back=(155,436,100,100), name="rm_rob_choice_1")
 	# 

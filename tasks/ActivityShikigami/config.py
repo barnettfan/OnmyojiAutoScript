@@ -21,6 +21,7 @@ class ActivityTask(str, Enum):
     EXPLORATION = '探索'
     RICH_MAN = '大富翁'
     FAKE_GOD = '伪神'
+    GRID_WALK = '走格子'
     CLIMB = '爬塔'
     BOSS = '首领'
 
@@ -38,10 +39,11 @@ class ExplorationTask(str, Enum):
     BRANCH = '支线'
 
 
-ACTIVITY_EXECUTION_ORDER = ('探索', '大富翁', '伪神', '爬塔', '首领')
+ACTIVITY_EXECUTION_ORDER = ('探索', '大富翁', '伪神', '走格子', '爬塔', '首领')
 ACTIVITY_NAME_TO_FIELD = {
     '大富翁': 'rich_man',
     '伪神': 'fakegod',
+    '走格子': 'gridwalk',
     '爬塔': 'climb',
     '探索': 'exploration',
     '首领': 'boss',
@@ -60,12 +62,14 @@ ACTIVITY_NAME_ALIASES = {
     'fake_god': '伪神',
     '伪神': '伪神',
     '伪神降临': '伪神',
+    '走格子': '走格子',
+    'gridwalk': '走格子',
     '首领boss': '首领',
     '首领': '首领',
     'boss': '首领',
 }
 CLIMB_TYPES = ('pass', 'ap', 'ap100')
-BATTLE_TYPES = ('rich_man', *CLIMB_TYPES, 'pass_hard', 'boss', 'fakegod')
+BATTLE_TYPES = ('rich_man', *CLIMB_TYPES, 'pass_hard', 'boss', 'fakegod', 'gridwalk')
 
 
 class GeneralConfig(ConfigBase):
@@ -91,6 +95,8 @@ class GeneralConfig(ConfigBase):
     boss_limit: int = Field(default=0, title='Boss Limit', ge=0)
     ap100_limit: int = Field(default=0, title='Ap100 Limit', ge=0)
     fakegod_limit: int = Field(default=0, title='Fakegod Limit', ge=0)
+    # 走格子战斗事件的独立次数上限。
+    gridwalk_limit: int = Field(default=0, title='走格子战斗次数', ge=0)
     limit_time: Time = Field(
         default=Time(hour=1, minute=30),
         title='Activity Limit Time',
@@ -206,6 +212,8 @@ class GeneralConfig(ConfigBase):
             return bool(self.climb_sequence_v)
         if field == 'boss':
             return self.boss_limit > 0
+        if field == 'gridwalk':
+            return self.gridwalk_limit > 0
         return self.fakegod_limit > 0
 
     def limit_for(self, action_type: str) -> int:
@@ -346,6 +354,12 @@ class SwitchSoulConfig(BaseModel):
     enable_switch_fakegod_by_name: bool = Field(default=False, description='enable_switch_by_name_help')
     fakegod_group_team_name: str = Field(default='')
 
+    # 走格子战斗事件沿用其他活动的御魂配置方式。
+    enable_switch_gridwalk: bool = Field(default=False)
+    gridwalk_group_team: str = Field(default='-1,-1', description='switch_group_team_help')
+    enable_switch_gridwalk_by_name: bool = Field(default=False, description='enable_switch_by_name_help')
+    gridwalk_group_team_name: str = Field(default='')
+
     def validate_switch_soul(self):
         for label in ('exp_encounter', *BATTLE_TYPES):
             check_soul_by_number(
@@ -373,6 +387,7 @@ class ActivityShikigami(ConfigBase):
                 {'type': 'csv', 'field': 'pass_limit', 'index': 0, 'length': 2, 'separator': ',', 'label': '简单'},
                 {'type': 'csv', 'field': 'pass_limit', 'index': 1, 'length': 2, 'separator': ',', 'label': '困难'}]}]},
         {'type': 'mode', 'label': '伪神', 'children': [{'type': 'field', 'field': 'fakegod_limit', 'label': '行动次数'}]},
+        {'type': 'mode', 'label': '走格子', 'children': [{'type': 'field', 'field': 'gridwalk_limit', 'label': '战斗次数'}]},
         {'type': 'mode', 'label': '首领', 'children': [{'type': 'field', 'field': 'boss_limit', 'label': '挑战次数'}]},
         {'type': 'remaining', 'columns': 2},
     ]}
@@ -384,11 +399,11 @@ class ActivityShikigami(ConfigBase):
             {'id': key, 'label': label, 'groups': [{'name': 'switch_soul_config', 'fields': [
                 f'enable_switch_{key}', f'{key}_group_team', f'enable_switch_{key}_by_name', f'{key}_group_team_name']} ]}
             for key, label in (('rich_man', '大富翁'), ('exp_encounter', '遭遇战'), ('ap', '体力'),
-                               ('pass', '门票简单'), ('pass_hard', '门票困难'), ('ap100', '百体'), ('boss', '首领'), ('fakegod', '伪神'))]),
+                               ('pass', '门票简单'), ('pass_hard', '门票困难'), ('ap100', '百体'), ('boss', '首领'), ('fakegod', '伪神'), ('gridwalk', '走格子'))]),
         settings_section('battle_config', '战斗配置', variants=[
             {'id': key, 'label': label, 'groups': [{'name': f'{key}_battle_conf'}]}
             for key, label in (('rich_man', '大富翁'), ('exp_encounter', '遭遇战'), ('ap', '体力'), ('pass', '门票简单'),
-                               ('pass_hard', '门票困难'), ('ap100', '百体'), ('boss', '首领'), ('fakegod', '伪神'))]),
+                               ('pass_hard', '门票困难'), ('ap100', '百体'), ('boss', '首领'), ('fakegod', '伪神'), ('gridwalk', '走格子'))]),
     ]
 
     # OASX 按字段顺序排版：任务调度、通用设置、切换御魂、各模式战斗配置。
@@ -403,6 +418,8 @@ class ActivityShikigami(ConfigBase):
     boss_battle_conf: GeneralBattleConfig = Field(default_factory=GeneralBattleConfig)
     ap100_battle_conf: GeneralBattleConfig = Field(default_factory=GeneralBattleConfig)
     fakegod_battle_conf: GeneralBattleConfig = Field(default_factory=GeneralBattleConfig)
+    # 走格子战斗事件的通用战斗策略。
+    gridwalk_battle_conf: GeneralBattleConfig = Field(default_factory=GeneralBattleConfig)
     exp_encounter_battle_conf: GeneralBattleConfig = Field(default_factory=GeneralBattleConfig)
 
     @model_validator(mode='before')
@@ -499,6 +516,15 @@ class ActivityShikigami(ConfigBase):
             if old_key in soul:
                 soul.setdefault(new_key, soul[old_key])
         data.setdefault('pass_hard_battle_conf', deepcopy(data.get('pass_battle_conf', {})))
+        # 新模块首次启用时，沿用已有门票爬塔的御魂与战斗设置。
+        soul.setdefault('enable_switch_gridwalk', soul.get('enable_switch_pass', False))
+        soul.setdefault('gridwalk_group_team', soul.get('pass_group_team', '-1,-1'))
+        soul.setdefault(
+            'enable_switch_gridwalk_by_name',
+            soul.get('enable_switch_pass_by_name', False),
+        )
+        soul.setdefault('gridwalk_group_team_name', soul.get('pass_group_team_name', ''))
+        data.setdefault('gridwalk_battle_conf', deepcopy(data.get('pass_battle_conf', {})))
         data['switch_soul_config'] = soul
 
         if isinstance(old_rich_man, dict):

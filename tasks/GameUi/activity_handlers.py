@@ -5,6 +5,7 @@ import time
 from module.exception import GameStuckError
 from module.logger import logger
 from tasks.GameUi.assets import GameUiAssets
+from tasks.GlobalGame.assets import GlobalGameAssets
 from tasks.MetaDemon.assets import MetaDemonAssets
 
 
@@ -39,3 +40,16 @@ def handle_activity_overlays(task) -> bool:
 
 # Existing activity callers and page hooks share the same global overlay pipeline.
 handle_activity_close = handle_activity_overlays
+
+
+def dismiss_reward_window(task, attempts: int = 6) -> bool:
+    """关闭走格子等活动事件后可能出现的通用奖励弹窗。"""
+    for _ in range(attempts):
+        task.screenshot()
+        if not task.appear(GlobalGameAssets.I_UI_REWARD):
+            return True
+        task.click(GlobalGameAssets.C_UI_REWARD, interval=0.5)
+        task.device.click_record_clear()
+        time.sleep(0.3)
+    task.screenshot()
+    return not task.appear(GlobalGameAssets.I_UI_REWARD)
