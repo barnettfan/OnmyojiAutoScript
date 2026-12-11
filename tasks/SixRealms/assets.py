@@ -12,50 +12,6 @@ from module.atom.list import RuleList
 class SixRealmsAssets: 
 
 
-	# Click Rule Assets
-	# 切换式神区域
-	C_SR_SWITCH_SHIKIGAMI = RuleClick(roi_front=(51,614,53,55), roi_back=(51,614,53,55), name="sr_switch_shikigami")
-
-
-	# Image Rule Assets
-	# 六道之门更替标志 
-	I_SR_SWITCH = RuleImage(roi_front=(407,223,27,57), roi_back=(388,188,71,146), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_switch.png")
-	# 更替到月之海 
-	I_SR_TO_MOON_SEA = RuleImage(roi_front=(602,149,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_moon_sea.png")
-	# 更替到香行域 
-	I_SR_TO_INCENSE_REALM = RuleImage(roi_front=(756,241,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_incense_realm.png")
-	# 更替到错季森 
-	I_SR_TO_SEASONRIFT_FOREST = RuleImage(roi_front=(762,421,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_seasonrift_forest.png")
-	# 更替到净佛刹 
-	I_SR_TO_PURE_BUDDHA_REALM = RuleImage(roi_front=(598,525,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_pure_buddha_realm.png")
-	# 更替到真言塔 
-	I_SR_TO_MANTRA_TOWER = RuleImage(roi_front=(432,426,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_mantra_tower.png")
-	# 更替到孔雀国 
-	I_SR_TO_PEACOCK_KINGDOM = RuleImage(roi_front=(434,245,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_peacock_kingdom.png")
-	# 月之海玩法详情 
-	I_SR_MOON_SEA_INFO = RuleImage(roi_front=(984,608,88,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_moon_sea_info.png")
-	# 香行域玩法详情 
-	I_SR_INCENSE_REALM_INFO = RuleImage(roi_front=(980,605,95,95), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_incense_realm_info.png")
-	# 错季森玩法详情 
-	I_SR_SEASONRIFT_FOREST_INFO = RuleImage(roi_front=(982,609,94,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_seasonrift_forest_info.png")
-	# 净佛刹玩法详情 
-	I_SR_PURE_BUDDHA_REALM_INFO = RuleImage(roi_front=(989,612,90,92), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_pure_buddha_realm_info.png")
-	# 真言塔玩法详情 
-	I_SR_MANTRA_TOWER_INFO = RuleImage(roi_front=(991,611,84,97), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_mantra_tower_info.png")
-	# 孔雀国玩法详情 
-	I_SR_PEACOCK_KINGDOM_INFO = RuleImage(roi_front=(990,607,90,96), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_peacock_kingdom_info.png")
-	# 双倍奖励取消标志 
-	I_SR_DOUBLE_REWARD_CANCEL = RuleImage(roi_front=(491,423,122,44), roi_back=(423,382,229,115), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_cancel.png")
-	# 双倍奖励使用标志 
-	I_SR_DOUBLE_REWARD_USE = RuleImage(roi_front=(676,421,114,44), roi_back=(654,406,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_use.png")
-	# 是否前往购买万象赐福标志 
-	I_SR_CHECK_BUY_BOX = RuleImage(roi_front=(484,290,295,47), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_check_buy_box.png")
-	# 不再提醒 
-	I_SR_NOT_TIP = RuleImage(roi_front=(564,343,37,37), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_not_tip.png")
-	#  
-	I_SR_SELECT_ENSURE_SHORT = RuleImage(roi_front=(696,414,114,44), roi_back=(670,402,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_select_ensure_short.png")
-
-
 	# Image Rule Assets
 	# 开启 
 	I_AT_START = RuleImage(roi_front=(1111,578,119,122), roi_back=(1092,548,175,170), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_start.png")
@@ -120,6 +76,8 @@ class SixRealmsAssets:
 	I_AT_CHAOS_BOX = RuleImage(roi_front=(680,298,90,98), roi_back=(662,274,133,143), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_chaos_box.png")
 	#  
 	I_AT_CHAOS_EXIT = RuleImage(roi_front=(1158,632,54,53), roi_back=(1158,632,54,53), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_chaos_exit.png")
+	# 精英标志 
+	I_AT_CHAOS_ELITE_FLAG = RuleImage(roi_front=(684,531,97,99), roi_back=(684,531,97,99), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/authentic_temple/at/at_at_chaos_elite_flag.png")
 
 
 	# Image Rule Assets
@@ -406,5 +364,49 @@ class SixRealmsAssets:
 	# Ocr Rule Assets
 	# 商店刷新次数 
 	O_PK_STORE_REFRESH_TIME = RuleOcr(roi=(585,660,114,29), area=(585,660,114,29), mode="Single", method="Default", keyword="", name="pk_store_refresh_time")
+
+
+	# Click Rule Assets
+	# 切换式神区域
+	C_SR_SWITCH_SHIKIGAMI = RuleClick(roi_front=(51,614,53,55), roi_back=(51,614,53,55), name="sr_switch_shikigami")
+
+
+	# Image Rule Assets
+	# 六道之门更替标志 
+	I_SR_SWITCH = RuleImage(roi_front=(407,223,27,57), roi_back=(388,188,71,146), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_switch.png")
+	# 更替到月之海 
+	I_SR_TO_MOON_SEA = RuleImage(roi_front=(602,149,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_moon_sea.png")
+	# 更替到香行域 
+	I_SR_TO_INCENSE_REALM = RuleImage(roi_front=(756,241,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_incense_realm.png")
+	# 更替到错季森 
+	I_SR_TO_SEASONRIFT_FOREST = RuleImage(roi_front=(762,421,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_seasonrift_forest.png")
+	# 更替到净佛刹 
+	I_SR_TO_PURE_BUDDHA_REALM = RuleImage(roi_front=(598,525,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_pure_buddha_realm.png")
+	# 更替到真言塔 
+	I_SR_TO_MANTRA_TOWER = RuleImage(roi_front=(432,426,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_mantra_tower.png")
+	# 更替到孔雀国 
+	I_SR_TO_PEACOCK_KINGDOM = RuleImage(roi_front=(434,245,56,59), roi_back=(345,112,546,517), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_to_peacock_kingdom.png")
+	# 月之海玩法详情 
+	I_SR_MOON_SEA_INFO = RuleImage(roi_front=(984,608,88,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_moon_sea_info.png")
+	# 香行域玩法详情 
+	I_SR_INCENSE_REALM_INFO = RuleImage(roi_front=(980,605,95,95), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_incense_realm_info.png")
+	# 错季森玩法详情 
+	I_SR_SEASONRIFT_FOREST_INFO = RuleImage(roi_front=(982,609,94,88), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_seasonrift_forest_info.png")
+	# 净佛刹玩法详情 
+	I_SR_PURE_BUDDHA_REALM_INFO = RuleImage(roi_front=(989,612,90,92), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_pure_buddha_realm_info.png")
+	# 真言塔玩法详情 
+	I_SR_MANTRA_TOWER_INFO = RuleImage(roi_front=(991,611,84,97), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_mantra_tower_info.png")
+	# 孔雀国玩法详情 
+	I_SR_PEACOCK_KINGDOM_INFO = RuleImage(roi_front=(990,607,90,96), roi_back=(747,558,533,162), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_peacock_kingdom_info.png")
+	# 双倍奖励取消标志 
+	I_SR_DOUBLE_REWARD_CANCEL = RuleImage(roi_front=(491,423,122,44), roi_back=(423,382,229,115), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_cancel.png")
+	# 双倍奖励使用标志 
+	I_SR_DOUBLE_REWARD_USE = RuleImage(roi_front=(676,421,114,44), roi_back=(654,406,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_double_reward_use.png")
+	# 是否前往购买万象赐福标志 
+	I_SR_CHECK_BUY_BOX = RuleImage(roi_front=(484,290,295,47), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_check_buy_box.png")
+	# 不再提醒 
+	I_SR_NOT_TIP = RuleImage(roi_front=(564,343,37,37), roi_back=(405,230,467,255), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_not_tip.png")
+	#  
+	I_SR_SELECT_ENSURE_SHORT = RuleImage(roi_front=(696,414,114,44), roi_back=(670,402,164,71), threshold=0.8, method="Template matching", profile="High", file="./tasks/SixRealms/sr/sr_sr_select_ensure_short.png")
 
 

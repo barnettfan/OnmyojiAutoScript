@@ -18,5 +18,15 @@
     "threshold": 0.8,
     "profile": "High",
     "description": ""
+  },
+  {
+    "itemName": "at_chaos_elite_flag",
+    "imageName": "at_at_chaos_elite_flag.png",
+    "roiFront": "684,531,97,99",
+    "roiBack": "684,531,97,99",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "profile": "High",
+    "description": "精英标志"
   }
 ]

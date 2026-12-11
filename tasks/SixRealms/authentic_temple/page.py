@@ -68,8 +68,12 @@ page_at_bloom_land.connect(page_at_main, SixRealmsAssets.I_AT_BLOOM_EXIT,
 page_at_main.connect(page_at_bloom_land, SixRealmsAssets.I_AT_LAND_BLOOM,
                      key="page_at_main->page_at_bloom_land")
 
-# 混沌之屿。宝箱模板与退出按钮足以识别该页；精英的怪物点击区域复用六道通用坐标。
-page_at_chaos_land = Page(any_of(SixRealmsAssets.I_AT_CHAOS_BOX, SixRealmsAssets.I_AT_CHAOS_EXIT),
+# 混沌之屿。精英状态没有宝箱或退出按钮，需以精英标志作为页面锚点。
+page_at_chaos_land = Page(any_of(
+    SixRealmsAssets.I_AT_CHAOS_BOX,
+    SixRealmsAssets.I_AT_CHAOS_EXIT,
+    SixRealmsAssets.I_AT_CHAOS_ELITE_FLAG,
+),
                           category="authentic_temple")
 page_at_chaos_land.connect(page_at_main, SixRealmsAssets.I_AT_CHAOS_EXIT,
                            key="page_at_chaos_land->page_at_main")
