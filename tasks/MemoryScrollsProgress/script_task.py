@@ -26,17 +26,17 @@ _PERCENT_REPLACEMENTS = str.maketrans({
 _PERCENT_PATTERN = re.compile(r"(\d{1,3}(?:\.\d{1,2})?)%?")
 
 
-def parse_scroll_percent(raw: object) -> float | None:
-    """Convert a percentage read by OCR into a safe 0–100 value."""
-    normalized = "".join(str(raw or "").translate(_PERCENT_REPLACEMENTS).split())
+def parse_scroll_percent(raw: object) -> float:
+    """Convert OCR text to a 0–100 percentage; unreadable values mean complete."""
+    normalized = "".join(str("" if raw is None else raw).translate(_PERCENT_REPLACEMENTS).split())
     match = _PERCENT_PATTERN.search(normalized)
     if not match:
-        return None
+        return 100.0
     try:
         value = float(match.group(1))
     except ValueError:
-        return None
-    return value if 0 <= value <= 100 else None
+        return 100.0
+    return value if 0 <= value <= 100 else 100.0
 
 
 class ScriptTask(GameUi, MemoryScrollsAssets, MemoryScrollsProgressAssets):
@@ -109,8 +109,5 @@ class ScriptTask(GameUi, MemoryScrollsAssets, MemoryScrollsProgressAssets):
         for name, rule_name in self._PROGRESS_RULES:
             raw = getattr(self, rule_name).ocr(self.device.image)
             value = parse_scroll_percent(raw)
-            if value is None:
-                logger.warning(f"{name}进度 OCR 失败，原始结果：{raw!r}")
-                continue
             result[name] = value
         return result
